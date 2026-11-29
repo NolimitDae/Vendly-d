@@ -34,8 +34,8 @@ export class SavedListingsService {
               select: {
                 id: true,
                 name: true,
-                avatar: true,
-                vendorProfile: { select: { business_name: true } },
+                // the shop logo, never the vendor's personal photo
+                vendorProfile: { select: { business_name: true, logo: true } },
               },
             },
             category: { select: { id: true, name: true } },

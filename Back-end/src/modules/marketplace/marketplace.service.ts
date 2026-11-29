@@ -11,7 +11,7 @@ import { pickContractForListing } from 'src/modules/contracts/contract-scope';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { TanvirStorage } from 'src/common/lib/Disk/TanvirStorage';
 import appConfig from 'src/config/app.config';
-import { shopImageUrl } from 'src/common/helper/handle';
+import { shopImageUrl, vendorPicture } from 'src/common/helper/handle';
 import { readSocials, SOCIALS_SELECT } from 'src/common/helper/social-links';
 import { mergeDayRanges, todayUtc } from 'src/modules/calendar-sync/busy-days';
 import { readWorkingHours, summariseWorkingHours } from 'src/modules/vendor/working-hours';
@@ -175,9 +175,8 @@ export class MarketplaceService {
             select: {
               id: true,
               name: true,
-              avatar: true,
               is_test: true,
-              vendorProfile: { select: { business_name: true } },
+              vendorProfile: { select: { business_name: true, logo: true } },
             },
           },
           _count: { select: { reviews: true } },
@@ -257,12 +256,12 @@ export class MarketplaceService {
           select: {
             id: true,
             name: true,
-            avatar: true,
             created_at: true,
             is_test: true,
             vendorProfile: {
               select: {
                 business_name: true,
+                logo: true,
                 about_me: true,
                 license_status: true,
                 working_hours: true,
@@ -349,7 +348,6 @@ export class MarketplaceService {
       select: {
         id: true,
         name: true,
-        avatar: true,
         location: true,
         is_test: true,
         vendorProfile: { select: { business_name: true, handle: true, logo: true } },
@@ -375,7 +373,8 @@ export class MarketplaceService {
         location: v.location,
         is_test: v.is_test,
         logo_url: shopImageUrl(v.vendorProfile?.logo),
-        avatar_url: v.avatar ? TanvirStorage.url(`${appConfig().storageUrl.avatar}/${v.avatar}`) : null,
+        // the shop logo, never the vendor's personal photo
+        avatar_url: vendorPicture(v),
         avg_rating: ratingOf.get(v.id)?._avg.rating ?? null,
         review_count: ratingOf.get(v.id)?._count._all ?? 0,
         listing_count: v._count.vendorListings,
@@ -427,7 +426,6 @@ export class MarketplaceService {
       select: {
         id: true,
         name: true,
-        avatar: true,
         bio: true,
         location: true,
         created_at: true,
@@ -476,11 +474,8 @@ export class MarketplaceService {
         logo_url: shopImageUrl(vendor.vendorProfile?.logo),
         // social accounts as full links (checked when saved)
         socials: readSocials(vendor.vendorProfile),
-        avatar_url: vendor.avatar
-          ? TanvirStorage.url(
-              `${appConfig().storageUrl.avatar}/${vendor.avatar}`,
-            )
-          : null,
+        // the shop logo, never the vendor's personal photo (avatar_url kept for older apps)
+        avatar_url: vendorPicture(vendor),
         avg_rating: avgRating._avg.rating,
         vendorListings: vendor.vendorListings.map((l) => ({
           ...this.formatListingCard(l),
@@ -551,9 +546,8 @@ export class MarketplaceService {
           select: {
             id: true,
             name: true,
-            avatar: true,
             is_test: true,
-            vendorProfile: { select: { business_name: true } },
+            vendorProfile: { select: { business_name: true, logo: true } },
           },
         },
         _count: { select: { reviews: true } },
@@ -601,11 +595,9 @@ export class MarketplaceService {
       vendor: listing.vendor
         ? {
             ...listing.vendor,
-            avatar_url: listing.vendor.avatar
-              ? TanvirStorage.url(
-                  `${appConfig().storageUrl.avatar}/${listing.vendor.avatar}`,
-                )
-              : null,
+            // the shop logo, never the vendor's personal photo (avatar_url kept for older apps)
+            avatar_url: vendorPicture(listing.vendor),
+            logo_url: vendorPicture(listing.vendor),
           }
         : null,
     };

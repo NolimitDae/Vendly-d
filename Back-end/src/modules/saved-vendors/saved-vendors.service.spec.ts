@@ -31,7 +31,7 @@ const vendorRow = (id: string, extra: Record<string, any> = {}) => ({
   vendorProfile: {
     business_name: `Shop ${id}`,
     handle: id,
-    logo: null,
+    logo: `${id}-logo.png`,
     business_address: '1 Private St',
     business_lat: 33.7,
     business_lng: -84.4,
@@ -114,7 +114,8 @@ describe('SavedVendorsService', () => {
         name: 'Vendor live',
         business_name: 'Shop live',
         handle: 'live',
-        avatar_url: expect.stringContaining('live.png'),
+        // the shop logo, not the vendor's personal photo
+        avatar_url: expect.stringContaining('live-logo.png'),
         location: 'Atlanta, GA',
         categories: ['Catering'],
         listing_count: 2,

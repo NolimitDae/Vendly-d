@@ -13,7 +13,6 @@ const LIVE_LISTING = { status: ListingStatus.ACTIVE, deleted_at: null };
 const VENDOR_CARD_SELECT = {
   id: true,
   name: true,
-  avatar: true,
   location: true,
   is_test: true,
   vendorProfile: { select: { business_name: true, handle: true, logo: true } },
@@ -85,7 +84,8 @@ export class SavedVendorsService {
             name: v.name,
             business_name: v.vendorProfile?.business_name ?? null,
             handle: v.vendorProfile?.handle ?? null,
-            avatar_url: shopImageUrl(v.avatar),
+            // the shop logo, never the vendor's personal photo
+            avatar_url: shopImageUrl(v.vendorProfile?.logo),
             logo_url: shopImageUrl(v.vendorProfile?.logo),
             location: v.location ?? null,
             categories: v.vendorListings.map((l) => l.category?.name).filter((n): n is string => !!n),

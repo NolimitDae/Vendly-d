@@ -19,6 +19,7 @@ import { apiError } from '../../services/contracts.service';
 import { shareLink, vendorLink } from '../../utils/share';
 import { useContentWidth } from '../../hooks/useContentWidth';
 import ReportButton from '../../components/ReportButton';
+import PhotoViewer from '../../components/PhotoViewer';
 
 export default function VendorProfile({ navigation, route }: NativeStackScreenProps<CustomerHomeStackParams, 'VendorProfile'>) {
   const { vendorId } = route.params;
@@ -28,6 +29,8 @@ export default function VendorProfile({ navigation, route }: NativeStackScreenPr
   const [vendor, setVendor] = useState<Vendor | null>(null);
   const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
+  // the gallery photo open full screen
+  const [viewing, setViewing] = useState<number | null>(null);
   // customers save vendors to Favorites (planners have teams instead)
   const isCustomer = user?.type === 'CUSTOMER' || user?.type === 'CLIENT';
   const saved = useSavedVendors(isCustomer);
@@ -51,7 +54,9 @@ export default function VendorProfile({ navigation, route }: NativeStackScreenPr
   const name = vendor.vendorProfile?.business_name || vendor.name;
   const listings = vendor.vendorListings ?? [];
   const cover = vendor.banner_url || vendor.avatar_url || listings.find((l) => l.images?.[0])?.images?.[0];
-  const gallery = listings.flatMap((l) => l.images ?? []).slice(0, 5);
+  // every photo from their packages; the first 5 show here, all of them in the full-screen viewer
+  const photos = listings.flatMap((l) => l.images ?? []);
+  const gallery = photos.slice(0, 5);
   const about = vendor.vendorProfile?.about_me || vendor.bio;
   const categories = [...new Set(listings.map((l) => l.category?.name).filter(Boolean))].join(', ');
   const reviews = vendor._count?.receivedReviews ?? 0;
@@ -168,13 +173,20 @@ export default function VendorProfile({ navigation, route }: NativeStackScreenPr
             <Section title="Work Gallery">
               <View style={s.gallery}>
                 {gallery.map((uri, i) => (
-                  <Image key={i} source={{ uri }} style={{ width: i === 0 ? width - 40 : cell, height: i === 0 ? 170 : 130, borderRadius: 10 }} resizeMode="cover" />
+                  <Pressable key={i} onPress={() => setViewing(i)} accessibilityRole="imagebutton" accessibilityLabel={`Open photo ${i + 1} of ${photos.length} full screen`}>
+                    <Image source={{ uri }} style={{ width: i === 0 ? width - 40 : cell, height: i === 0 ? 170 : 130, borderRadius: 10 }} resizeMode="cover" />
+                    {/* more photos than shown: the last tile says how many */}
+                    {i === gallery.length - 1 && photos.length > gallery.length && (
+                      <View style={s.more}><Text style={s.moreText}>+{photos.length - gallery.length}</Text></View>
+                    )}
+                  </Pressable>
                 ))}
               </View>
             </Section>
           )}
         </View>
       </ScrollView>
+      {viewing != null && <PhotoViewer photos={photos} start={viewing} onClose={() => setViewing(null)} title={name} />}
       {/* no "message yourself" on your own shop (one login, several roles) */}
       {vendor.id !== user?.id && (
         <View style={{ position: 'absolute', right: 20, bottom: insets.bottom + 20 }}>
@@ -291,6 +303,8 @@ const s = StyleSheet.create({
   pkgTitle: { color: '#fff', fontSize: 14, fontFamily: FONTS.semibold },
   pkgPrice: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  more: { ...StyleSheet.absoluteFillObject, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
+  moreText: { color: '#fff', fontSize: 22, fontFamily: FONTS.semibold },
   teamBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 14, height: 38, borderRadius: 19, borderWidth: 1, borderColor: DARK.border },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: DARK.field },
 });

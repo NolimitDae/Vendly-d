@@ -5,6 +5,12 @@ import appConfig from '../../config/app.config';
 export const shopImageUrl = (name?: string | null) =>
   name ? TanvirStorage.url(appConfig().storageUrl.avatar + '/' + name) : null;
 
+/**
+ * The picture shown for a vendor in public places (packages, shops, search, saved, rentals): their shop
+ * logo, never their personal photo. Null without a logo (the apps then show the business's first letter).
+ */
+export const vendorPicture = (vendor?: { vendorProfile?: { logo?: string | null } | null } | null) => shopImageUrl(vendor?.vendorProfile?.logo);
+
 // Shop links live at vendlymarketplace.com/v/<handle>; words that look official are kept back.
 const RESERVED = new Set(['admin', 'api', 'help', 'support', 'vendly', 'vendlymarketplace', 'settings', 'login', 'signup', 'official']);
 

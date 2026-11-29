@@ -54,6 +54,13 @@ describe('VendorShop', () => {
     expect(screen.getByText('reviews for user-1')).toBeInTheDocument();
   });
 
+  it('shows the work gallery and opens a photo full screen', async () => {
+    getVendorProfile.mockResolvedValue({ data: { success: true, data: vendor } });
+    render(<VendorShop idOrHandle="bellas-catering" />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Open photo 1 of 1 full screen' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
   it('marks a test vendor’s shop and packages with a "Test" badge, and no one else’s', async () => {
     getVendorProfile.mockResolvedValue({ data: { success: true, data: { ...vendor, is_test: true } } });
     const { unmount } = render(<VendorShop idOrHandle="bellas-catering" />);

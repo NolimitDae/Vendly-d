@@ -13,6 +13,7 @@ import ShareButton from "@/components/marketplace/ShareButton";
 import SaveVendorButton from "@/components/marketplace/SaveVendorButton";
 import SocialLinks, { type SocialLinksData } from "@/components/marketplace/SocialLinks";
 import { ShopPageSkeleton } from "@/components/marketplace/PageSkeletons";
+import PhotoViewer from "@/components/shared/PhotoViewer";
 
 export interface VendorShopData {
   id: string;
@@ -43,9 +44,14 @@ export const shopUrl = (handle: string) =>
   `${typeof window !== "undefined" ? window.location.origin : "https://vendlymarketplace.com"}/v/${handle}`;
 
 /** A vendor's public shop page, looked up by user id or by shop handle. */
+/** Photos shown in the shop's gallery grid (the last says how many more there are). */
+const GALLERY_TILES = 8;
+
 export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
   const [vendor, setVendor] = useState<VendorShopData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
+  // the gallery photo open full screen
+  const [viewing, setViewing] = useState<number | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -83,6 +89,8 @@ export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
   const displayName = profile?.business_name || vendor.name;
   const initials = displayName?.[0]?.toUpperCase() ?? "V";
   const listings = vendor.vendorListings ?? [];
+  // every photo from their packages: the first few in the gallery, all of them in the full-screen viewer
+  const photos = listings.flatMap((l) => l.images ?? []);
   const reviews = vendor._count?.receivedReviews ?? 0;
   const activeServices = vendor._count?.vendorListings ?? listings.length;
   const mark = vendor.logo_url || vendor.avatar_url;
@@ -178,6 +186,30 @@ export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
             )}
           </div>
         </div>
+
+        {photos.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Work gallery</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {photos.slice(0, GALLERY_TILES).map((src, i) => {
+                const more = i === GALLERY_TILES - 1 && photos.length > GALLERY_TILES ? photos.length - GALLERY_TILES : 0;
+                return (
+                  <button
+                    key={`${i}-${src}`}
+                    type="button"
+                    onClick={() => setViewing(i)}
+                    className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-700"
+                    aria-label={`Open photo ${i + 1} of ${photos.length} full screen`}
+                  >
+                    <Image src={src} alt="" fill sizes="(min-width: 640px) 25vw, 50vw" className="object-cover transition duration-300 group-hover:scale-105" />
+                    {more > 0 && <span className="absolute inset-0 grid place-items-center bg-black/50 text-xl font-semibold text-white">+{more}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {viewing != null && <PhotoViewer photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} title={displayName} />}
 
         <div className="mb-8">
           <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Services</h2>

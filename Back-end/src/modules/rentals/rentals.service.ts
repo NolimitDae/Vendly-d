@@ -16,6 +16,7 @@ import { ACTIVE_VENDOR_WHERE, VENDOR_UNAVAILABLE, vendorIsActive } from 'src/com
 import { assertCanPublish, canPublish, vendorLicence } from 'src/common/helper/publish-licence';
 import { handoverOptions, handoverProblem, isPickup, NO_HANDOVER } from './rental-handover';
 import { quoteTravel, rentalTravelListing, TravelQuote, travelOrigin, travelSettings, TravelSettingsError, travelTermsOf, travelTermsText } from 'src/modules/booking/travel-fee';
+import { vendorPicture } from 'src/common/helper/handle';
 
 /** Said when a delivery address can't be placed on the map (the fee isn't guessed). */
 const DELIVERY_UNPLACED = 'We couldn’t find that delivery address on the map, so the delivery fee can’t be worked out. Check the address, or choose pickup.';
@@ -52,7 +53,8 @@ export class RentalsService {
       image_keys: item.images ?? [],
       images: (item.images ?? []).map((img: string) => TanvirStorage.url(`${IMAGE_DIR}/${img}`)),
       vendor: item.vendor
-        ? { ...item.vendor, avatar_url: item.vendor.avatar ? TanvirStorage.url(`${appConfig().storageUrl.avatar}/${item.vendor.avatar}`) : null }
+        ? // the shop logo, never the vendor's personal photo
+          { ...item.vendor, avatar_url: vendorPicture(item.vendor) }
         : undefined,
     };
   }
@@ -201,7 +203,7 @@ export class RentalsService {
       ...(q.search ? { OR: [{ title: { contains: q.search, mode: 'insensitive' } }, { description: { contains: q.search, mode: 'insensitive' } }] } : {}),
     };
     const [items, total] = await Promise.all([
-      this.prisma.rentalItem.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit, include: { vendor: { select: { id: true, name: true, avatar: true } } } }),
+      this.prisma.rentalItem.findMany({ where, orderBy: { created_at: 'desc' }, skip: (page - 1) * limit, take: limit, include: { vendor: { select: { id: true, name: true, vendorProfile: { select: { business_name: true, logo: true } } } } } }),
       this.prisma.rentalItem.count({ where }),
     ]);
     let availability: Map<string, number> | null = null;
@@ -222,7 +224,7 @@ export class RentalsService {
   async getItem(id: string, from?: string) {
     const item = await this.prisma.rentalItem.findFirst({
       where: { id, deleted_at: null, status: RentalItemStatus.ACTIVE, vendor: ACTIVE_VENDOR_WHERE },
-      include: { vendor: { select: { id: true, name: true, avatar: true } } },
+      include: { vendor: { select: { id: true, name: true, vendorProfile: { select: { business_name: true, logo: true } } } } },
     });
     if (!item) throw new NotFoundException('Rental item not found');
     const start = parseDay(from ?? new Date());
