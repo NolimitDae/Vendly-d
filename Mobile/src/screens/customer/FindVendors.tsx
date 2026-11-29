@@ -9,12 +9,14 @@ import { MarketplaceService, type Category } from '../../services/marketplace.se
 import SearchFilters, { type Filters } from '../../components/SearchFilters';
 import { useAuth } from '../../context/AuthContext';
 import type { CustomerHomeStackParams } from '../../navigation/types';
+import SearchSuggestions from '../../components/SearchSuggestions';
 
 export default function FindVendors({ navigation, route }: NativeStackScreenProps<CustomerHomeStackParams, 'FindVendors'>) {
   const eventId = route.params?.eventId;
   const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState<Category[]>([]);
   const [q, setQ] = useState('');
+  const [suggesting, setSuggesting] = useState(false);
   const [category, setCategory] = useState<Category | null>(null);
   // start from the location on their profile; they can change it for this search
   const { user } = useAuth();
@@ -50,11 +52,38 @@ export default function FindVendors({ navigation, route }: NativeStackScreenProp
             placeholder="Search services, vendors & places"
             placeholderTextColor={DARK.muted}
             value={q}
-            onChangeText={setQ}
-            onSubmitEditing={find}
+            onChangeText={(t) => {
+              setQ(t);
+              setSuggesting(true);
+            }}
+            onSubmitEditing={() => {
+              setSuggesting(false);
+              find();
+            }}
             returnKeyType="search"
           />
         </View>
+        <SearchSuggestions
+          text={q}
+          visible={suggesting}
+          style={{ marginTop: -12 }}
+          onSearch={() => {
+            setSuggesting(false);
+            find();
+          }}
+          onCategory={(c) => {
+            setSuggesting(false);
+            navigation.navigate('SearchResults', { categoryId: c.id, categoryName: c.name, location: location.trim() || undefined, eventId, filters });
+          }}
+          onService={(id) => {
+            setSuggesting(false);
+            navigation.navigate('ListingDetail', { listingId: id, eventId });
+          }}
+          onVendor={(id) => {
+            setSuggesting(false);
+            navigation.navigate('VendorProfile', { vendorId: id });
+          }}
+        />
 
         <View style={s.chips}>
           {categories.map((c) => (

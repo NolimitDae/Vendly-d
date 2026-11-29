@@ -485,4 +485,28 @@ describe('MarketplaceService', () => {
       expect(mockPrisma.user.findMany).not.toHaveBeenCalled();
     });
   });
+
+  describe('suggest', () => {
+    it('suggests kinds of service, packages and vendors for what was typed', async () => {
+      mockPrisma.serviceCategory.findMany.mockResolvedValue([{ id: 'c1', name: 'Photo Booth' }]);
+      mockPrisma.vendorListing.findMany.mockResolvedValue([{ id: 'l1', title: 'Digital iPad Photo Booth', images: ['a.jpg'], category: { name: 'Photo Booth' } }]);
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.review.groupBy.mockResolvedValue([]);
+      const res = await service.suggest('photo booth');
+      expect(res.data).toEqual({
+        categories: [{ id: 'c1', name: 'Photo Booth' }],
+        services: [{ id: 'l1', title: 'Digital iPad Photo Booth', image: 'a.jpg', category: 'Photo Booth' }],
+        vendors: [],
+      });
+      // only live packages, every word in the title
+      const where = mockPrisma.vendorListing.findMany.mock.calls[0][0].where;
+      expect(where.status).toBe('ACTIVE');
+      expect(where.AND).toHaveLength(2);
+    });
+
+    it('suggests nothing for a single letter', async () => {
+      expect((await service.suggest('p')).data).toEqual({ categories: [], services: [], vendors: [] });
+      expect(mockPrisma.vendorListing.findMany).not.toHaveBeenCalled();
+    });
+  });
 });

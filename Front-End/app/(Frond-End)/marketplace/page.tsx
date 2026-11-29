@@ -15,6 +15,7 @@ import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import BrowseSwitch from "@/components/rentals/BrowseSwitch";
 import TestBadge from "@/components/marketplace/TestBadge";
+import SearchSuggestions from "@/components/marketplace/SearchSuggestions";
 
 interface Listing {
   id: string;
@@ -44,6 +45,8 @@ export default function MarketplacePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  // suggestions under the search box while typing
+  const [suggesting, setSuggesting] = useState(false);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [sort, setSort] = useState("newest");
@@ -189,10 +192,20 @@ export default function MarketplacePage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
             <input
               type="text"
-              placeholder="Search services..."
+              placeholder="Search services & vendors..."
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); setSuggesting(true); }}
+              onBlur={() => setSuggesting(false)}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === "Escape") && setSuggesting(false)}
+              aria-autocomplete="list"
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+            <SearchSuggestions
+              text={search}
+              open={suggesting}
+              onSearch={() => setSuggesting(false)}
+              onClose={() => setSuggesting(false)}
+              onCategory={(c) => { setCategoryId(c.id); setSearch(""); setPage(1); setSuggesting(false); }}
             />
           </div>
           <select

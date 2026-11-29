@@ -8,6 +8,7 @@ import SearchFilters, { activeFilters, type Filters } from '../../components/Sea
 import { ResultRowSkeleton } from '../../components/Skeleton';
 import TestBadge from '../../components/TestBadge';
 import PhotoFade from '../../components/PhotoFade';
+import SearchSuggestions from '../../components/SearchSuggestions';
 import { DARK, FONTS } from '../../constants/colors';
 import { useSaved } from '../../hooks/useSaved';
 import { MarketplaceService, vendorName, type Category, type Listing, type VendorHit } from '../../services/marketplace.service';
@@ -20,6 +21,7 @@ export default function SearchResults({ navigation, route }: NativeStackScreenPr
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState(route.params.q ?? '');
   const [query, setQuery] = useState(route.params.q ?? '');
+  const [suggesting, setSuggesting] = useState(false);
   const [subs, setSubs] = useState<Category['sub_categories']>([]);
   const [sub, setSub] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
@@ -90,8 +92,14 @@ export default function SearchResults({ navigation, route }: NativeStackScreenPr
                 placeholder="Search services, vendors & places"
                 placeholderTextColor={DARK.muted}
                 value={q}
-                onChangeText={setQ}
-                onSubmitEditing={() => setQuery(q.trim())}
+                onChangeText={(t) => {
+                  setQ(t);
+                  setSuggesting(true);
+                }}
+                onSubmitEditing={() => {
+                  setSuggesting(false);
+                  setQuery(q.trim());
+                }}
                 returnKeyType="search"
               />
               <Pressable onPress={() => setSheet(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Filters${nFilters ? `, ${nFilters} on` : ''}`}>
@@ -99,6 +107,27 @@ export default function SearchResults({ navigation, route }: NativeStackScreenPr
                 {nFilters > 0 && <View style={s.filterDot}><Text style={s.filterDotText}>{nFilters}</Text></View>}
               </Pressable>
             </View>
+            <SearchSuggestions
+              text={q}
+              visible={suggesting}
+              style={{ marginTop: -12 }}
+              onSearch={(text) => {
+                setSuggesting(false);
+                setQuery(text);
+              }}
+              onCategory={(c) => {
+                setSuggesting(false);
+                navigation.push('SearchResults', { categoryId: c.id, categoryName: c.name, location, eventId, filters });
+              }}
+              onService={(id) => {
+                setSuggesting(false);
+                navigation.navigate('ListingDetail', { listingId: id, eventId });
+              }}
+              onVendor={(id) => {
+                setSuggesting(false);
+                navigation.navigate('VendorProfile', { vendorId: id });
+              }}
+            />
             {subs && subs.length > 0 && (
               <SlidingTabs
                 scroll

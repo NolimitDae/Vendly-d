@@ -42,6 +42,9 @@ export const MarketplaceService = {
 
   getCategories: async () => Fetch.get("/marketplace/categories"),
 
+  /** suggestions while typing in a search box: kinds of service, packages and vendors */
+  suggest: async (q: string) => Fetch.get(`/marketplace/suggest?q=${encodeURIComponent(q)}`),
+
   getBlockedDates: async (listingId: string) =>
     Fetch.get(`/marketplace/listings/${listingId}/availability`),
 };

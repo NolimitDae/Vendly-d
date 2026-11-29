@@ -26,6 +26,7 @@ import { SocketService } from '../../services/socket.service';
 import ReviewPrompt from '../../components/ReviewPrompt';
 import TestBadge from '../../components/TestBadge';
 import PhotoFade from '../../components/PhotoFade';
+import SearchSuggestions from '../../components/SearchSuggestions';
 import { useTabBarSpace } from '../../components/FloatingTabBar';
 
 type Nav = NativeStackNavigationProp<any>;
@@ -83,6 +84,8 @@ export default function CustomerHome() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
+  // suggestions show while typing, and close once something is picked or searched
+  const [suggesting, setSuggesting] = useState(false);
   const rentalsOn = useFeature('rentals');
   const nearMe = useNearMe();
   const [nearby, setNearby] = useState<Listing[] | null>(null);
@@ -189,14 +192,40 @@ export default function CustomerHome() {
           placeholder="Search services & vendors"
           placeholderTextColor={DARK.muted}
           value={search}
-          onChangeText={setSearch}
-          onSubmitEditing={() => search.trim() && nav.navigate('SearchResults', { q: search.trim() })}
+          onChangeText={(t) => {
+            setSearch(t);
+            setSuggesting(true);
+          }}
+          onSubmitEditing={() => {
+            setSuggesting(false);
+            if (search.trim()) nav.navigate('SearchResults', { q: search.trim() });
+          }}
           returnKeyType="search"
         />
         <Pressable onPress={() => nav.navigate('FindVendors')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Search filters">
           <Ionicons name="options-outline" size={22} color="#fff" />
         </Pressable>
       </View>
+      <SearchSuggestions
+        text={search}
+        visible={suggesting}
+        onSearch={(q) => {
+          setSuggesting(false);
+          nav.navigate('SearchResults', { q });
+        }}
+        onCategory={(c) => {
+          setSuggesting(false);
+          nav.navigate('SearchResults', { categoryId: c.id, categoryName: c.name });
+        }}
+        onService={(id) => {
+          setSuggesting(false);
+          nav.navigate('ListingDetail', { listingId: id });
+        }}
+        onVendor={(id) => {
+          setSuggesting(false);
+          nav.navigate('VendorProfile', { vendorId: id });
+        }}
+      />
 
       {/* "How was it?" for a finished booking that hasn't been rated */}
       <ReviewPrompt style={{ marginHorizontal: 20, marginTop: 16 }} />

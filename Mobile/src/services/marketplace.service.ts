@@ -117,6 +117,13 @@ export interface SearchParams {
 
 export const vendorName = (v?: Listing['vendor'] | null) => v?.vendorProfile?.business_name || v?.name || '';
 
+/** What GET /marketplace/suggest?q=… offers under a search box */
+export interface Suggestions {
+  categories: { id: string; name: string }[];
+  services: { id: string; title: string; image: string | null; category: string | null }[];
+  vendors: VendorHit[];
+}
+
 /** A vendor found by search (GET /marketplace/vendors?q=…) */
 export interface VendorHit {
   id: string;
@@ -136,6 +143,9 @@ export const MarketplaceService = {
   // The API has no /marketplace/search; listings takes the same filters.
   search: (params?: SearchParams) =>
     api.get<{ success: boolean; data: Listing[]; meta: any }>('/marketplace/listings', { params }),
+
+  /** suggestions while typing in a search box */
+  suggest: (q: string) => api.get<{ success: boolean; data: Suggestions }>('/marketplace/suggest', { params: { q } }),
 
   /** vendors whose name, business name or shop handle matches what was typed */
   searchVendors: (q: string) => api.get<{ success: boolean; data: VendorHit[] }>('/marketplace/vendors', { params: { q } }),

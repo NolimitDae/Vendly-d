@@ -383,6 +383,40 @@ export class MarketplaceService {
     };
   }
 
+  /**
+   * Suggestions while someone types in a search box: kinds of service, packages whose title has every
+   * typed word, and vendors. Short lists, for a dropdown under the box.
+   */
+  async suggest(q?: string) {
+    const text = (q ?? '').trim();
+    const words = searchWords(text);
+    if (!words.length) return { success: true, data: { categories: [], services: [], vendors: [] } };
+    const has = (w: string) => ({ contains: w, mode: 'insensitive' as const });
+    const [categories, services, vendors] = await Promise.all([
+      this.prisma.serviceCategory.findMany({
+        where: { AND: words.map((w) => ({ name: has(w) })) },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+        take: 3,
+      }),
+      this.prisma.vendorListing.findMany({
+        where: { ...liveListingWhere(), AND: words.map((w) => ({ title: has(w) })) },
+        select: { id: true, title: true, images: true, category: { select: { name: true } } },
+        orderBy: { created_at: 'desc' },
+        take: 5,
+      }),
+      this.searchVendors(text),
+    ]);
+    return {
+      success: true,
+      data: {
+        categories,
+        services: services.map((l) => ({ id: l.id, title: l.title, image: l.images?.[0] ?? null, category: l.category?.name ?? null })),
+        vendors: vendors.data.slice(0, 3),
+      },
+    };
+  }
+
   /** Looks a vendor up by id or by shop handle (vendlymarketplace.com/v/<handle>). */
   async getVendorProfile(idOrHandle: string) {
     const vendor = await this.prisma.user.findFirst({

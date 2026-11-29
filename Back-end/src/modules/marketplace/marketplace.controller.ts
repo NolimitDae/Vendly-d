@@ -23,6 +23,12 @@ export class MarketplaceController {
     return this.service.getListing(id);
   }
 
+  /** Suggestions while typing in a search box (GET /marketplace/suggest?q=…) */
+  @Get('suggest')
+  suggest(@Query('q') q?: string) {
+    return this.service.suggest(q);
+  }
+
   /** Vendors matching what was typed (GET /marketplace/vendors?q=…), shown above services in search */
   @Get('vendors')
   searchVendors(@Query('q') q?: string) {
