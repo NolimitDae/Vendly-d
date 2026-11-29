@@ -123,11 +123,11 @@ export default function AddCardSheet({ visible, onClose, onSaved }: { visible: b
               <PlatformPayButton
                 onPress={saveApplePay}
                 disabled={saving}
-                type={PlatformPay.ButtonType.SetUp}
+                type={PlatformPay.ButtonType.Continue}
                 appearance={PlatformPay.ButtonStyle.White}
                 borderRadius={24}
                 style={s.applePay}
-                accessibilityLabel="Set up Apple Pay"
+                accessibilityLabel="Continue with Apple Pay"
               />
               <Text style={s.or}>or add a card</Text>
             </>
