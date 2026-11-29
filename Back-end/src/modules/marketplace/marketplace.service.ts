@@ -410,7 +410,12 @@ export class MarketplaceService {
       success: true,
       data: {
         categories,
-        services: services.map((l) => ({ id: l.id, title: l.title, image: l.images?.[0] ?? null, category: l.category?.name ?? null })),
+        services: services.map((l) => ({
+          id: l.id,
+          title: l.title,
+          image: l.images?.[0] ? TanvirStorage.url(`listings/${l.images[0]}`) : null,
+          category: l.category?.name ?? null,
+        })),
         vendors: vendors.data.slice(0, 3),
       },
     };

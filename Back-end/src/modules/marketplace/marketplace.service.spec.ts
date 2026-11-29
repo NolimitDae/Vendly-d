@@ -495,7 +495,7 @@ describe('MarketplaceService', () => {
       const res = await service.suggest('photo booth');
       expect(res.data).toEqual({
         categories: [{ id: 'c1', name: 'Photo Booth' }],
-        services: [{ id: 'l1', title: 'Digital iPad Photo Booth', image: 'a.jpg', category: 'Photo Booth' }],
+        services: [{ id: 'l1', title: 'Digital iPad Photo Booth', image: expect.stringContaining('listings/a.jpg'), category: 'Photo Booth' }],
         vendors: [],
       });
       // only live packages, every word in the title
