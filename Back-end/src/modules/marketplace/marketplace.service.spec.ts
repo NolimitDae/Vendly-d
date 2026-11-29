@@ -8,6 +8,7 @@ import { geocode } from 'src/modules/geo/geo';
 jest.mock('src/modules/geo/geo', () => ({ ...jest.requireActual('src/modules/geo/geo'), geocode: jest.fn(async () => null) }));
 import { PrismaService } from 'src/prisma/prisma.service';
 import { ListingStatus } from 'prisma/generated/client';
+import { TanvirStorage } from 'src/common/lib/Disk/TanvirStorage';
 
 const mockListing = {
   id: 'listing-1',
@@ -492,6 +493,7 @@ describe('MarketplaceService', () => {
       mockPrisma.vendorListing.findMany.mockResolvedValue([{ id: 'l1', title: 'Digital iPad Photo Booth', images: ['a.jpg'], category: { name: 'Photo Booth' } }]);
       mockPrisma.user.findMany.mockResolvedValue([]);
       mockPrisma.review.groupBy.mockResolvedValue([]);
+      jest.spyOn(TanvirStorage, 'url').mockImplementation((p: string) => `https://cdn/${p}`);
       const res = await service.suggest('photo booth');
       expect(res.data).toEqual({
         categories: [{ id: 'c1', name: 'Photo Booth' }],
