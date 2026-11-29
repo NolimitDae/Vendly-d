@@ -1,0 +1,39 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.2.1",
+    "release": {
+      "automaticRelease": true
+    },
+    "info": {
+      "en-US": {
+        "title": "Vendly Marketplace",
+        "subtitle": "Book event vendors near you",
+        "description": "Vendly is the marketplace for booking trusted event vendors. Find DJs, photographers, caterers, decorators, rentals and more, book them in a few taps, and know your money is safe: your payment is held until the job is done.\n\nBOOK WITH CONFIDENCE\n• Browse vendors and packages near you, with real photos, prices and reviews from completed bookings\n• See exactly what's included, the add-ons, and the cancellation policy before you book\n• Pay in full or with a deposit plan, by card, Apple Pay, or bank transfer on larger bookings\n• Every booking comes with a contract, signed right in the app\n• Your payment is held by Vendly until the job is done. If something goes wrong, report a problem and your money stays held while we sort it out\n\nTALK TO VENDORS DIRECTLY\n• Message vendors before you book and share photos of your ideas\n• Get custom quotes in chat and book them in one tap\n• Follow your booking live: on the way, arrived, in progress, done\n• See photo proof of the work and download your deliverables\n\nPLAN WHOLE EVENTS\n• Event planners can build an event, book a full team of vendors and keep everyone on the same page\n• Share files like floor plans and shot lists with everyone on the event\n• Keep track of every booking, payment and contract in one place\n\nFOR VENDORS\n• List your business free and get booked by customers near you\n• Create packages with add-ons, deposits and your own cancellation policy\n• Send custom quotes, manage requests and keep your calendar in sync\n• Get paid through Stripe straight to your bank, or cash out instantly to an eligible debit card for a small Stripe fee\n• Upload photo proof of your work, collect reviews and build your reputation\n\nSAFE AND SIMPLE\n• Payments are processed securely by Stripe; Vendly never stores your full card number\n• Report or block anyone, any time\n• Browse without an account; sign in with email, Apple or Google when you're ready to book\n\nQuestions? We're here to help at support@vendlymarketplace.com.",
+        "keywords": [
+          "wedding",
+          "party",
+          "photographer",
+          "caterer",
+          "dj",
+          "planner",
+          "rentals",
+          "birthday",
+          "quinceanera",
+          "florist",
+          "bartender",
+          "venue"
+        ],
+        "promoText": "Find, book and pay trusted event vendors in one place. Your payment is held safely until the job is done, and every booking comes with a signed contract.",
+        "marketingUrl": "https://vendlymarketplace.com",
+        "supportUrl": "https://vendlymarketplace.com/contact-us",
+        "privacyPolicyUrl": "https://vendlymarketplace.com/privacy"
+      }
+    },
+    "categories": [
+      "LIFESTYLE",
+      "BUSINESS"
+    ],
+    "copyright": "2026 Adejoro Holdings LLC"
+  }
+}
