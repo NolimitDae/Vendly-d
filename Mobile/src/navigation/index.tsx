@@ -27,7 +27,7 @@ const APP_THEME: Theme = {
 };
 
 export default function RootNavigator() {
-  const { user, loading, guest } = useAuth();
+  const { user, loading } = useAuth();
   usePushNotifications(user?.type);
   // at launch the full logo plays before the app opens (about 4.7s); a timer makes sure a stalled
   // animation can never keep the app on this screen
@@ -37,8 +37,53 @@ export default function RootNavigator() {
     return () => clearTimeout(t);
   }, []);
 
-  if (loading || !logoDone) return <LaunchLogo onDone={() => setLogoDone(true)} />;
+  // Once the logo has played and sign-in is known, the first screen opens under the launch screen,
+  // which zooms toward you and fades away to show it (Reduce Motion: a plain fade).
+  const ready = !loading && logoDone;
+  const app = <AppScreens />;
+  const reduceMotion = useReduceMotion();
+  const [splashGone, setSplashGone] = React.useState(false);
+  const [exit] = React.useState(() => new Animated.Value(0));
+  React.useEffect(() => {
+    if (!ready) return;
+    // a moment for the first screen to draw under the launch screen before it's shown
+    const t = setTimeout(() => {
+      Animated.timing(exit, {
+        toValue: 1,
+        duration: reduceMotion ? 300 : 700,
+        easing: Easing.bezier(0.4, 0, 0.2, 1),
+        useNativeDriver: true,
+      }).start(() => setSplashGone(true));
+    }, 120);
+    return () => clearTimeout(t);
+  }, [ready, reduceMotion, exit]);
+  const [motion] = React.useState(() => ({
+    // the launch screen fades out a little faster than it grows, so the first screen shows early
+    splashOpacity: exit.interpolate({ inputRange: [0, 0.7, 1], outputRange: [1, 0.15, 0] }),
+    logoScale: exit.interpolate({ inputRange: [0, 1], outputRange: [1, 4] }),
+    // the first screen comes forward from a touch smaller
+    appScale: exit.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }),
+  }));
 
+  return (
+    <View style={{ flex: 1, backgroundColor: DARK.bg }}>
+      {ready && (
+        <Animated.View style={{ flex: 1, transform: [{ scale: reduceMotion || splashGone ? 1 : motion.appScale }] }}>
+          {app}
+        </Animated.View>
+      )}
+      {!splashGone && (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: motion.splashOpacity }]} pointerEvents={ready ? 'none' : 'auto'}>
+          <LaunchLogo onDone={() => setLogoDone(true)} zoom={reduceMotion ? undefined : motion.logoScale} />
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+/** The app itself, by who is signed in. */
+function AppScreens() {
+  const { user, guest } = useAuth();
   return (
     // Keyed on the role: switching roles starts the new role's tabs fresh, instead of carrying the
     // old screen history (e.g. the Switch role screen) into them.
@@ -73,7 +118,7 @@ export default function RootNavigator() {
  * rises in under it, then "MARKETPLACE", and the full logo holds a moment before the app opens.
  * With Reduce Motion on, the still logo shows for that moment.
  */
-function LaunchLogo({ onDone }: { onDone: () => void }) {
+function LaunchLogo({ onDone, zoom }: { onDone: () => void; zoom?: Animated.AnimatedInterpolation<number> }) {
   const reduceMotion = useReduceMotion();
   // starts a little past the full length: a dash ending exactly at the path's start can leave a round-cap dot
   const offset = React.useRef(new Animated.Value(LOGO_LENGTH + 30)).current;
@@ -123,11 +168,11 @@ function LaunchLogo({ onDone }: { onDone: () => void }) {
   return (
     <View style={s.splash}>
       <StatusBar style="dark" />
-      <View style={s.logo} accessible accessibilityLabel="Vendly Marketplace">
+      <Animated.View style={[s.logo, zoom && { transform: [{ scale: zoom }] }]} accessible accessibilityLabel="Vendly Marketplace">
         <LaunchMark offset={offset} />
         <Animated.Text style={[s.wordmark, { opacity: name, transform: [{ translateY: rise.name }] }]}>Vendly</Animated.Text>
         <Animated.Text style={[s.tagline, { opacity: tagline, transform: [{ translateY: rise.tagline }] }]}>MARKETPLACE</Animated.Text>
-      </View>
+      </Animated.View>
     </View>
   );
 }
