@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiConsumes, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
@@ -35,6 +35,14 @@ export class EventClientDto {
   @IsEmail()
   email?: string | null;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() sees_budget?: boolean;
+  @ApiPropertyOptional({ description: 'The client pays the vendors (with a card they add when they open the invite)' })
+  @IsOptional()
+  @IsBoolean()
+  client_pays?: boolean;
+}
+
+export class EventClientCardDto {
+  @ApiProperty() @IsString() payment_method_id: string;
 }
 
 export class VendorTeamDto {
@@ -76,6 +84,13 @@ export class EventToolsController {
   @Patch('events/:id/client')
   setClient(@GetUser() user: any, @Param('id') id: string, @Body() dto: EventClientDto) {
     return this.service.setClient(id, user.id, dto);
+  }
+
+  /** The client: the card that pays this event's vendors (when the planner set the client to pay) */
+  @UseGuards(JwtAuthGuard)
+  @Put('events/:id/client/card')
+  setClientCard(@GetUser() user: any, @Param('id') id: string, @Body() dto: EventClientCardDto) {
+    return this.service.setClientCard(id, user.id, dto.payment_method_id);
   }
 
   // run of show

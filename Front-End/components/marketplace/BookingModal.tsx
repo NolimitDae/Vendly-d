@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { X, Calendar, MessageSquare, Loader2, CheckCircle, MapPin, Users, Clock, Minus, Plus } from "lucide-react";
@@ -19,6 +19,7 @@ import type { TravelQuote } from "@/lib/travel-fee";
 import { InspirationPhotosPicker } from "@/components/bookings/InspirationPhotos";
 import { BANK_CLEARING_TEXT, depositRuleText, feeRuleText, isDepositPlan, planText, wholeMoney, type PaymentPlan, type ScheduleLine } from "@/service/payments/payments.service";
 import { usePaymentSettings } from "@/hooks/usePaymentSettings";
+import { EventToolsService, type EventPayment } from "@/service/events/eventTools.service";
 import { toast } from "react-toastify";
 import type { AddOn } from "@/service/add-ons/add-ons.service";
 import { packagePriceText, perUnit, quantityRangeText } from "@/lib/addons";
@@ -137,6 +138,15 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
   const [loading, setLoading] = useState(false);
   const [card, setCard] = useState<string | null>(null);
   const payment = usePaymentSettings();
+  // booking for a planner's event their client pays for: the client's card is used, not one picked here
+  const [eventPay, setEventPay] = useState<EventPayment | null>(null);
+  useEffect(() => {
+    if (!eventId) return;
+    EventToolsService.overview(eventId)
+      .then((r) => setEventPay(r.data?.data?.payment ?? null))
+      .catch(() => setEventPay(null));
+  }, [eventId]);
+  const clientPays = !!eventPay?.client_pays;
   const [promo, setPromo] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   // add-on id -> quantity (1 unless priced "each")
@@ -269,7 +279,8 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
     if (tooSoon) return toast.error(tooSoon);
     const missing = missingForPrice() ?? missingChoice(customizations, choices);
     if (missing) return toast.error(missing);
-    if (!card) return toast.error("Add a card first. It is only charged once the vendor accepts.");
+    if (clientPays && eventPay?.needs_card) return toast.error("Your client pays the vendors for this event. They need to open the invite and add a card before you can book.");
+    if (!card && !clientPays) return toast.error("Add a card first. It is only charged once the vendor accepts.");
     setLoading(true);
     try {
       const res = await ContractsService.bookingPreview(fields());
@@ -396,7 +407,7 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
             ))}
             <p className="text-xs text-gray-500 pt-1 dark:text-gray-400">You pay after the vendor accepts and signs. Vendly holds the money until the service is done.</p>
             {isDepositPlan(preview.pricing.plan) && <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="deposit-rule">{depositRuleText(payment.large_payment_threshold)}</p>}
-            {preview.pricing.bank_allowed && (
+            {preview.pricing.bank_allowed && !clientPays && (
               <div className="pt-3 space-y-2 border-t border-primary/10 mt-2" data-testid="bank-option">
                 <p className="text-xs text-gray-600 dark:text-gray-300">
                   This booking is {wholeMoney(payment.large_payment_threshold ?? 5000)} or more, so you can pay from a bank account instead of a card. Bank payments take {BANK_CLEARING_TEXT} to clear and show as Processing until then.
@@ -668,7 +679,15 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
             </div>
             <div>
               <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Payment method</p>
-              <SavedCards selected={card} onSelect={setCard} />
+              {clientPays ? (
+                <p className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm text-gray-700 dark:text-gray-200" data-testid="client-pays">
+                  {eventPay?.needs_card
+                    ? "Your client pays the vendors for this event, but hasn't added a card yet. You can send this request once they have."
+                    : `Your client pays for this event: their ${eventPay?.client_card ?? "card"} is charged when the vendor accepts.`}
+                </p>
+              ) : (
+                <SavedCards selected={card} onSelect={setCard} />
+              )}
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Next you&apos;ll review and sign the vendor&apos;s contract. Your card is charged only after the vendor accepts and signs.

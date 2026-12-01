@@ -13,6 +13,7 @@ import { InspirationPhotosPicker, type PickedPhoto } from '../../components/book
 import { CardRow } from './PaymentMethods';
 import { BANK_CLEARING_TEXT, isBankAccount, PaymentsService, planText, wholeMoney, type PaymentPlan, type SavedCard } from '../../services/payments.service';
 import { usePaymentSettings } from '../../hooks/usePaymentSettings';
+import { EventToolsService, type EventPayment } from '../../services/eventTools.service';
 import { openChatWith } from '../../navigation/openChat';
 import { haptic } from '../../utils/haptics';
 import { BookingService } from '../../services/booking.service';
@@ -82,6 +83,15 @@ export default function BookingSummary({ navigation, route }: NativeStackScreenP
   const [promo, setPromo] = useState<string | undefined>(undefined);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  // booking for a planner's event their client pays for: the client's card is used, not one picked here
+  const [eventPay, setEventPay] = useState<EventPayment | null>(null);
+  useEffect(() => {
+    if (!listing.eventId) return;
+    EventToolsService.overview(listing.eventId)
+      .then((r) => setEventPay(r.data?.data?.payment ?? null))
+      .catch(() => setEventPay(null));
+  }, [listing.eventId]);
+  const clientPays = !!eventPay?.client_pays;
 
   // saved bank accounts come too; they're shown only when the booking turns out large enough
   const loadCards = () => PaymentsService.cards({ bank: true }).then((r) => r.data?.data ?? []);
@@ -155,7 +165,8 @@ export default function BookingSummary({ navigation, route }: NativeStackScreenP
   const review = () => {
     // no card yet: go straight to adding one (it's only charged once the vendor accepts)
     if (previewError) return Alert.alert('Check your booking', previewError, [{ text: 'Go back and change it', onPress: () => navigation.goBack() }, { text: 'OK', style: 'cancel' }]);
-    if (!card) return setAddingCard(true);
+    if (clientPays && eventPay?.needs_card) return Alert.alert('Your client hasn’t added a card', 'Your client pays the vendors for this event. They need to open the invite and add a card before you can book.');
+    if (!card && !clientPays) return setAddingCard(true);
     if (!preview) return loadPreview();
     if (preview.missing_message) return Alert.alert('More details needed', preview.missing_message);
     setSigning(true);
@@ -322,6 +333,16 @@ export default function BookingSummary({ navigation, route }: NativeStackScreenP
           </View>
         </Card>
 
+        {clientPays ? (
+          <Card style={{ gap: 8 }}>
+            <Text style={s.h2}>Payment method</Text>
+            <Text style={s.noteText}>
+              {eventPay?.needs_card
+                ? "Your client pays the vendors for this event, but hasn't added a card yet. You can send this request once they have."
+                : `Your client pays for this event: their ${eventPay?.client_card ?? 'card'} is charged when the vendor accepts.`}
+            </Text>
+          </Card>
+        ) : (
         <Card style={{ gap: 12 }}>
           <Text style={s.h2}>Payment method</Text>
           {shownCards.length === 0 && <Text style={s.noteText}>No saved cards yet. Add one to send your request.</Text>}
@@ -342,6 +363,7 @@ export default function BookingSummary({ navigation, route }: NativeStackScreenP
             </>
           )}
         </Card>
+        )}
         <AddCardSheet visible={addingCard} onClose={() => setAddingCard(false)} onSaved={(id) => { setCard(id); loadCards().then(setCards).catch(() => {}); }} />
         <AddBankSheet visible={addingBank} onClose={() => setAddingBank(false)} onSaved={(id) => { setCard(id); loadCards().then(setCards).catch(() => {}); }} />
       </ScrollView>

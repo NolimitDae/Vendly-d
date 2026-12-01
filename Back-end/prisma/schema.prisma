@@ -256,6 +256,7 @@ model User {
 
   // Bookings as customer
   customerBookings Booking[] @relation("BookingCustomer")
+  paidBookings     Booking[] @relation("BookingPayer")
   // Bookings as vendor
   vendorBookings Booking[] @relation("BookingVendor")
   // Proof uploads
@@ -1010,6 +1011,10 @@ model Booking {
   customer_id String
   customer    User   @relation("BookingCustomer", fields: [customer_id], references: [id], onDelete: Cascade)
 
+  // whose card pays when it isn't the customer's: a planner's client paying for an event's vendors
+  payer_id String?
+  payer    User?   @relation("BookingPayer", fields: [payer_id], references: [id], onDelete: SetNull)
+
   vendor_id String
   vendor    User   @relation("BookingVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
 
@@ -1151,6 +1156,7 @@ model Booking {
   @@index([vendor_id, cancelled_at])
   // the columns the app looks these up by (Postgres doesn't index foreign keys by itself)
   @@index([customer_id])
+  @@index([payer_id])
   @@index([listing_id])
   @@map("bookings")
 }
@@ -1576,6 +1582,11 @@ model Event {
   client_invited_at DateTime?
   // whether the client sees costs (vendor prices, budget)
   client_sees_budget Boolean @default(false)
+  // who pays the vendors booked for this event: the planner (false) or the client (true, with the
+  // card the client chose when they accepted the invite; booking is blocked until it's set)
+  client_pays              Boolean   @default(false)
+  client_payer_id          String?
+  client_payment_method_id String?
 
   @@index([client_email])
   // the columns the app looks these up by (Postgres doesn't index foreign keys by itself)

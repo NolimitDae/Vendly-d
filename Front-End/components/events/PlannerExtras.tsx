@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Eye, Loader2, Users } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
-import { EventToolsService, usd, type BudgetSummary, type VendorTeam } from "@/service/events/eventTools.service";
+import { EventToolsService, usd, type BudgetSummary, type EventPayment, type VendorTeam } from "@/service/events/eventTools.service";
 import { errorMessage } from "@/service/rentals/rentals.service";
 import { TeamEditorDialog } from "./VendorTeams";
 
@@ -61,12 +61,21 @@ export function BookingsBudget({ eventId, refreshKey }: { eventId: string; refre
 export function ClientShareCard({ eventId, email, seesBudget, onChanged }: { eventId: string; email?: string | null; seesBudget?: boolean; onChanged: () => void }) {
   const [value, setValue] = useState(email ?? "");
   const [busy, setBusy] = useState(false);
+  // who pays the vendors, and the client's card
+  const [payment, setPayment] = useState<EventPayment | null>(null);
   useEffect(() => setValue(email ?? ""), [email]);
-  const save = async (body: { email?: string | null; sees_budget?: boolean }) => {
+  useEffect(() => {
+    EventToolsService.overview(eventId)
+      .then((r) => setPayment(r.data?.data?.payment ?? null))
+      .catch(() => setPayment(null));
+  }, [eventId, email]);
+  const save = async (body: { email?: string | null; sees_budget?: boolean; client_pays?: boolean }) => {
     setBusy(true);
     try {
-      await EventToolsService.setClient(eventId, body);
+      const res = await EventToolsService.setClient(eventId, body);
+      if (res.data?.data?.payment) setPayment(res.data.data.payment);
       if (body.email) toast.success(`Shared. We emailed ${body.email} a link.`);
+      if (body.client_pays) toast.success("We asked your client to add a card.");
       onChanged();
     } catch (e) {
       toast.error(errorMessage(e, "Could not share"));
@@ -87,6 +96,40 @@ export function ClientShareCard({ eventId, email, seesBudget, onChanged }: { eve
         <input type="checkbox" checked={!!seesBudget} onChange={(e) => save({ sees_budget: e.target.checked })} className="accent-primary" />
         Show prices and budget to the client
       </label>
+      {/* who pays the vendors booked for this event */}
+      <div className="border-t border-gray-100 dark:border-gray-700 pt-3 space-y-2">
+        <p className="text-sm font-medium text-gray-900 dark:text-white">Who pays the vendors?</p>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Who pays the vendors">
+          {[
+            { value: false, label: "I pay" },
+            { value: true, label: "My client pays" },
+          ].map((o) => (
+            <button
+              key={o.label}
+              type="button"
+              role="radio"
+              aria-checked={!!payment?.client_pays === o.value}
+              disabled={busy || (o.value && !email)}
+              onClick={() => !!payment?.client_pays !== o.value && save({ client_pays: o.value })}
+              className={cn(
+                "px-3 py-1.5 rounded-full border text-sm disabled:opacity-50",
+                !!payment?.client_pays === o.value ? "border-primary bg-primary/10 text-primary font-medium" : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300",
+              )}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {!payment?.client_pays
+            ? email
+              ? "You pay each vendor with your card when they accept."
+              : "Share the event with your client first if you want them to pay."
+            : payment.needs_card
+              ? `Waiting for ${email} to open the invite and add a card. You can book vendors for this event once they have.`
+              : `Vendors are charged on your client's ${payment.client_card ?? "card"} when they accept. Your client sees each price.`}
+        </p>
+      </div>
     </div>
   );
 }

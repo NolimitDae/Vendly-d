@@ -1,16 +1,19 @@
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
-import { Card, ScreenHeader } from '../../components/brand';
+import { Card, GradientButton, ScreenHeader } from '../../components/brand';
+import AddCardSheet from '../../components/AddCardSheet';
+import { CardRow } from '../customer/PaymentMethods';
+import { PaymentsService, isBankAccount, type SavedCard } from '../../services/payments.service';
 import RunOfShow from '../../components/events/RunOfShow';
 import EventFiles from '../../components/events/EventFiles';
 import ClientContractsCard from '../../components/contracts/ClientContractsCard';
 import { DARK, FONTS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
-import { EventToolsService, type EventOverview } from '../../services/eventTools.service';
+import { EventToolsService, type EventOverview, type EventPayment } from '../../services/eventTools.service';
 import { ChatService } from '../../services/chat.service';
 import { apiError } from '../../services/contracts.service';
 import { openInTab } from '../../navigation/crossTab';
@@ -82,6 +85,8 @@ export default function EventShared() {
           )}
         </Card>
 
+        {ev.role === 'client' && ev.payment?.client_pays && ev.status !== 'CANCELLED' && <ClientPaymentCard eventId={ev.id} payment={ev.payment} onSaved={load} />}
+
         <View style={s.tabs}>
           {((ev.role === 'client' ? ['schedule', 'vendors', 'files', 'contracts'] : ['schedule', 'vendors', 'files']) as Section[]).map((k) => (
             <Pressable key={k} style={[s.tab, section === k && s.tabOn]} onPress={() => setSection(k)} accessibilityRole="tab" accessibilityState={{ selected: section === k }}>
@@ -110,6 +115,75 @@ export default function EventShared() {
         {section === 'contracts' && ev.role === 'client' && <ClientContractsCard eventId={ev.id} />}
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * The client pays the vendors for this event: they choose (or add) the card that's charged when each
+ * vendor accepts. Changing it moves their active bookings to the new card and retries a failed payment.
+ */
+function ClientPaymentCard({ eventId, payment, onSaved }: { eventId: string; payment: EventPayment; onSaved: () => void }) {
+  const [cards, setCards] = useState<SavedCard[]>([]);
+  const [card, setCard] = useState<string | null>(null);
+  const [changing, setChanging] = useState(payment.needs_card);
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const loadCards = useCallback(() => {
+    PaymentsService.cards()
+      .then((r) => {
+        const list = (r.data?.data ?? []).filter((c) => !isBankAccount(c));
+        setCards(list);
+        setCard((c) => c ?? (list.find((x) => x.is_default) ?? list[0])?.id ?? null);
+      })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (changing) loadCards();
+  }, [changing, loadCards]);
+
+  const save = async () => {
+    if (!card) return setAdding(true);
+    setSaving(true);
+    try {
+      await EventToolsService.setClientCard(eventId, card);
+      setChanging(false);
+      onSaved();
+    } catch (e) {
+      Alert.alert('Could not save the card', apiError(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card style={{ gap: 12, borderWidth: 1, borderColor: DARK.border }}>
+      <Text style={s.vendorName}>You pay the vendors for this event</Text>
+      <Text style={s.muted}>
+        {payment.needs_card
+          ? 'Your planner asked you to pay. Add a card: each vendor is charged on it when they accept, and Vendly holds the money until the job is done. Your planner can book vendors once it’s added.'
+          : `Vendors are charged on your ${payment.client_card ?? 'card'} when they accept. Vendly holds the money until the job is done.`}
+      </Text>
+      {changing ? (
+        <>
+          {cards.map((c) => <CardRow key={c.id} card={c} selected={card === c.id} onPress={() => setCard(c.id)} />)}
+          <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="add-circle-outline" size={22} color={DARK.accent} />
+            <Text style={[s.body, { color: DARK.accent }]}>Add a card</Text>
+          </Pressable>
+          <GradientButton title="Use this card" onPress={save} loading={saving} disabled={!card} />
+          {!payment.needs_card && (
+            <Pressable onPress={() => setChanging(false)} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+              <Text style={s.muted}>Cancel</Text>
+            </Pressable>
+          )}
+        </>
+      ) : (
+        <Pressable onPress={() => setChanging(true)} accessibilityRole="button">
+          <Text style={[s.body, { color: DARK.accent }]}>Change card</Text>
+        </Pressable>
+      )}
+      <AddCardSheet visible={adding} onClose={() => setAdding(false)} onSaved={(id) => { setCard(id); loadCards(); }} />
+    </Card>
   );
 }
 

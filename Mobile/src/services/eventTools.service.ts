@@ -25,6 +25,13 @@ export interface EventFile {
   url: string;
 }
 
+/** Who pays an event's vendors (planner or client), and the client's card for it. */
+export interface EventPayment {
+  client_pays: boolean;
+  client_card: string | null;
+  needs_card: boolean;
+}
+
 export interface EventOverview {
   id: string;
   name: string;
@@ -35,6 +42,8 @@ export interface EventOverview {
   role: EventRole;
   planner: { id: string; name: string } | null;
   client_sees_budget: boolean;
+  /** who pays the vendors (planner and client see it) */
+  payment?: EventPayment;
   vendors: { booking_id: string; status: string; vendor: { id: string; name: string }; service: string; starts_at?: string | null; total?: number }[];
   timeline: TimelineItem[];
   file_count: number;
@@ -76,7 +85,10 @@ type Res<T> = { success: boolean; data: T };
 export const EventToolsService = {
   overview: (eventId: string) => api.get<Res<EventOverview>>(`/events/${eventId}/overview`),
   shared: () => api.get<Res<{ id: string; name: string; date?: string | null; venue?: string | null; status: string; event_planner: { id: string; name: string } }[]>>('/client/events'),
-  setClient: (eventId: string, body: { email?: string | null; sees_budget?: boolean }) => api.patch(`/events/${eventId}/client`, body),
+  setClient: (eventId: string, body: { email?: string | null; sees_budget?: boolean; client_pays?: boolean }) =>
+    api.patch<Res<{ payment?: EventPayment }>>(`/events/${eventId}/client`, body),
+  /** the client: the card that pays this event's vendors */
+  setClientCard: (eventId: string, paymentMethodId: string) => api.put<Res<EventPayment>>(`/events/${eventId}/client/card`, { payment_method_id: paymentMethodId }),
 
   timeline: (eventId: string) => api.get<Res<TimelineItem[]>>(`/events/${eventId}/timeline`),
   addTimeline: (eventId: string, body: { starts_at: string; ends_at?: string; title: string; notes?: string; location?: string; vendor_id?: string }) => api.post<Res<TimelineItem>>(`/events/${eventId}/timeline`, body),

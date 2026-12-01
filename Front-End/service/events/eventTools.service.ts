@@ -43,6 +43,8 @@ export interface EventOverview {
   role: EventRole;
   planner: { id: string; name: string } | null;
   client_sees_budget: boolean;
+  /** who pays the vendors (planner and client see it) */
+  payment?: EventPayment;
   vendors: { booking_id: string; status: string; vendor: { id: string; name: string }; service: string; starts_at?: string | null; total?: number }[];
   timeline: TimelineItem[];
   file_count: number;
@@ -82,7 +84,9 @@ export const MAX_TEAM_SIZE = 50;
 export const EventToolsService = {
   overview: (eventId: string) => Fetch.get(`/events/${eventId}/overview`, authHeaders()),
   shared: () => Fetch.get("/client/events", authHeaders()),
-  setClient: (eventId: string, body: { email?: string | null; sees_budget?: boolean }) => Fetch.patch(`/events/${eventId}/client`, body, authHeaders()),
+  setClient: (eventId: string, body: { email?: string | null; sees_budget?: boolean; client_pays?: boolean }) => Fetch.patch(`/events/${eventId}/client`, body, authHeaders()),
+  /** the client: the card that pays this event's vendors */
+  setClientCard: (eventId: string, paymentMethodId: string) => Fetch.put(`/events/${eventId}/client/card`, { payment_method_id: paymentMethodId }, authHeaders()),
 
   timeline: (eventId: string) => Fetch.get(`/events/${eventId}/timeline`, authHeaders()),
   addTimeline: (eventId: string, body: { starts_at: string; ends_at?: string; title: string; notes?: string; location?: string; vendor_id?: string }) =>
@@ -115,3 +119,10 @@ export const usd = (n: number | null | undefined) => {
   const cents = Number(n) % 1 !== 0;
   return "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: 2 });
 };
+
+/** Who pays an event's vendors (planner or client), and the client's card for it. */
+export interface EventPayment {
+  client_pays: boolean;
+  client_card: string | null;
+  needs_card: boolean;
+}

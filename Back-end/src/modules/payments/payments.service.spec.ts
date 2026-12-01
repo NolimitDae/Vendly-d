@@ -111,6 +111,21 @@ describe('PaymentsService', () => {
       expect(prisma.paymentTransaction.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ type: 'booking_installment', status: 'succeeded', amount: 247.5 }) }));
     });
 
+    it("charges a planner's client's card on the client's own Stripe customer", async () => {
+      prisma.bookingInstallment.findUnique.mockResolvedValue(installment({ booking: { ...bookingRef, payer_id: 'client-1', payer: { billing_id: 'cus_client' }, payment_method_id: 'pm_client' } }));
+      (StripePayment.chargeSavedCard as jest.Mock).mockResolvedValue({ id: 'pi_1', status: 'succeeded' });
+      await service.chargeInstallment('i1');
+      expect(StripePayment.chargeSavedCard).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'cus_client', paymentMethodId: 'pm_client' }));
+    });
+
+    it('charges a card picked for one payment on whoever owns it', async () => {
+      prisma.bookingInstallment.findUnique.mockResolvedValue(installment({ booking: { ...bookingRef, payer_id: 'client-1', payer: { billing_id: 'cus_client' } } }));
+      (StripePayment.retrievePaymentMethod as jest.Mock).mockResolvedValue({ customer: 'cus_planner' });
+      (StripePayment.chargeSavedCard as jest.Mock).mockResolvedValue({ id: 'pi_1', status: 'succeeded' });
+      await service.chargeInstallment('i1', 'pm_planner');
+      expect(StripePayment.chargeSavedCard).toHaveBeenCalledWith(expect.objectContaining({ customerId: 'cus_planner', paymentMethodId: 'pm_planner' }));
+    });
+
     it('keeps a declined installment scheduled for a retry in 24 hours and tells the customer', async () => {
       prisma.bookingInstallment.findUnique.mockResolvedValue(installment());
       (StripePayment.chargeSavedCard as jest.Mock).mockRejectedValue({ code: 'card_declined', raw: { message: 'Your card was declined.' } });

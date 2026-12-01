@@ -173,6 +173,9 @@ export function verificationCode() {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
 }
 
+
+/** A planner booking for an event their client pays for, before the client has added a card. */
+export const CLIENT_CARD_NEEDED = 'Your client pays the vendors for this event. They need to open the invite and add a card before you can book.';
 @Injectable()
 export class BookingContractsService {
   private readonly logger = new Logger(BookingContractsService.name);
@@ -254,15 +257,20 @@ export class BookingContractsService {
     });
     if (!customer) throw new NotFoundException('User not found');
 
-    let event: { id: string; name: string; venue: string | null; guest_count: number | null; client_email: string | null; status: string | null } | null = null;
+    let event: {
+      id: string; name: string; venue: string | null; guest_count: number | null; client_email: string | null; status: string | null;
+      client_pays: boolean; client_payer_id: string | null; client_payment_method_id: string | null;
+    } | null = null;
     if (dto.event_id) {
       event = await this.prisma.event.findFirst({
         where: { id: dto.event_id, event_planner_id: userId },
-        select: { id: true, name: true, venue: true, guest_count: true, client_email: true, status: true },
+        select: { id: true, name: true, venue: true, guest_count: true, client_email: true, status: true, client_pays: true, client_payer_id: true, client_payment_method_id: true },
       });
       if (!event) throw new ForbiddenException('Event not found');
       // no new vendor bookings for a cancelled event
       assertNotCancelled(event, CANCELLED_NO_BOOKINGS);
+      // the client pays: booking waits for their card
+      if (event.client_pays && (!event.client_payer_id || !event.client_payment_method_id)) throw new BadRequestException(CLIENT_CARD_NEEDED);
     }
 
     let vc = await this.vendorContracts.resolveForListing(listing.vendor_id, listing.id);
@@ -659,10 +667,13 @@ export class BookingContractsService {
       });
     }
 
+    // a planner's client paying for the event's vendors: their card, whatever was picked here
+    const clientPays = !!(p.event?.client_pays && p.event.client_payer_id && p.event.client_payment_method_id);
+    const paymentMethodId = clientPays ? p.event!.client_payment_method_id! : dto.payment_method_id;
     // a bank account pays only for large bookings that don't need a card hold (payments/bank-payments.ts)
     // fail closed: when Stripe can't tell what the payment method is, a bank account could slip through as a card
-    const methodType = dto.payment_method_id ? await paymentMethodType(dto.payment_method_id) : null;
-    if (dto.payment_method_id && !methodType) throw new ServiceUnavailableException('We couldn’t check your payment method just now. Please try again in a moment.');
+    const methodType = paymentMethodId ? await paymentMethodType(paymentMethodId) : null;
+    if (paymentMethodId && !methodType) throw new ServiceUnavailableException('We couldn’t check your payment method just now. Please try again in a moment.');
     if (isBank(methodType)) {
       const pricing = await this.pricingFor(p.listing.id, p.priced.price, dto.event_start_at);
       const why = bankNotAllowedReason({ total: pricing.total, plan: pricing.plan });
@@ -698,8 +709,9 @@ export class BookingContractsService {
           amount: p.priced.price,
           service_fee: this.serviceFee(p.priced.price, p.listing.category_id),
           currency: 'usd',
-          payment_method_id: dto.payment_method_id,
+          payment_method_id: paymentMethodId,
           payment_method_type: isBank(methodType) ? BANK : null,
+          ...(clientPays && { payer_id: p.event!.client_payer_id }),
           promo_code: p.priced.code,
           discount: p.priced.discount || null,
           request_photos: photoKeys,

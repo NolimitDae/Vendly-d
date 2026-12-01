@@ -13,6 +13,18 @@ import { summariseBudget } from './budget-summary';
 import { assertNotCancelled } from '../event-rules';
 import { sendLimitFor } from 'src/modules/chat/extras/send-limit';
 import { UNARCHIVE_ALL } from 'src/modules/chat/extras/archive';
+import { StripePayment } from 'src/common/lib/Payment/stripe/StripePayment';
+import { cardText } from 'src/modules/payments/money-text';
+
+/** "Visa •••• 4242" for a saved card, or null when it can't be read. */
+async function cardLabelOf(paymentMethodId?: string | null): Promise<string | null> {
+  if (!paymentMethodId) return null;
+  try {
+    return cardText((await StripePayment.retrievePaymentMethod(paymentMethodId))?.card);
+  } catch {
+    return null;
+  }
+}
 
 export type EventRole = 'planner' | 'vendor' | 'client';
 /** Bookings that make a vendor part of the event. */
@@ -72,6 +84,7 @@ export class EventToolsService {
       where: { id: eventId },
       select: {
         id: true, name: true, date: true, venue: true, status: true, event_planner_id: true, client_email: true, client_sees_budget: true, total_budget: true,
+        client_pays: true, client_payer_id: true, client_payment_method_id: true,
         bookings: { where: { booking: { status: { in: ACTIVE }, deleted_at: null } }, select: { booking: { select: { vendor_id: true } } } },
       },
     });
@@ -104,7 +117,8 @@ export class EventToolsService {
 
   async overview(eventId: string, userId: string) {
     const { event, role } = await this.access(eventId, userId);
-    const showMoney = role === 'planner' || (role === 'client' && event.client_sees_budget);
+    // a client who pays for the vendors always sees what each one costs
+    const showMoney = role === 'planner' || (role === 'client' && (event.client_sees_budget || event.client_pays));
     const [planner, bookings, timeline, files] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: event.event_planner_id }, select: { id: true, name: true } }),
       this.prisma.eventBooking.findMany({
@@ -126,6 +140,8 @@ export class EventToolsService {
         role,
         planner,
         client_sees_budget: event.client_sees_budget,
+        // who pays the vendors, and the client's card for it (planner and client only)
+        ...(role !== 'vendor' && { payment: await this.paymentState(event) }),
         vendors: bookings.map(({ booking: b }) => ({
           booking_id: b.id,
           status: b.status,
@@ -338,15 +354,24 @@ export class EventToolsService {
 
   // ─── Client access ────────────────────────────────────────────────────────
 
-  async setClient(eventId: string, userId: string, dto: { email?: string | null; sees_budget?: boolean }) {
+  async setClient(eventId: string, userId: string, dto: { email?: string | null; sees_budget?: boolean; client_pays?: boolean }) {
     const { event } = await this.planner(eventId, userId);
     assertNotCancelled(event);
     const email = dto.email === undefined ? event.client_email : dto.email?.trim().toLowerCase() || null;
     const changed = email !== (event.client_email?.toLowerCase() ?? null);
+    const clientPays = dto.client_pays ?? event.client_pays;
+    if (clientPays && !email) throw new BadRequestException('Add your client’s email first: they add their card when they open the invite.');
     const updated = await this.prisma.event.update({
       where: { id: eventId },
-      data: { client_email: email, ...(changed && { client_invited_at: email ? new Date() : null }), ...(dto.sees_budget !== undefined && { client_sees_budget: dto.sees_budget }) },
-      select: { client_email: true, client_invited_at: true, client_sees_budget: true },
+      data: {
+        client_email: email,
+        ...(changed && { client_invited_at: email ? new Date() : null }),
+        ...(dto.sees_budget !== undefined && { client_sees_budget: dto.sees_budget }),
+        client_pays: !!clientPays,
+        // a different client (or none) chooses their own card
+        ...((changed || !email) && { client_payer_id: null, client_payment_method_id: null }),
+      },
+      select: { client_email: true, client_invited_at: true, client_sees_budget: true, client_pays: true, client_payer_id: true, client_payment_method_id: true },
     });
     // Contracts waiting for the client's co-signature follow the change: a new client is asked
     // instead, and with no client they go straight to the vendor.
@@ -386,6 +411,8 @@ export class EventToolsService {
           recipientName: '',
           subject: `${planner?.name ?? 'Your planner'} shared “${event.name}” with you on Vendly`,
           message: `${planner?.name ?? 'Your planner'} added you to ${event.name}. Sign in (or create a free account with this email) to follow the vendors, the run of show and shared files.${
+            updated.client_pays ? ' They’ve asked you to pay the vendors for this event: add a card on the event page, and each vendor is charged on it when they accept.' : ''
+          }${
             waiting.length ? ` They also asked you to co-sign ${waiting.length === 1 ? 'a vendor contract' : `${waiting.length} vendor contracts`}: open the event’s Contracts tab.` : ''
           }`,
           status: 'INVITE',
@@ -394,7 +421,66 @@ export class EventToolsService {
         })
         .catch(() => null);
     }
-    return { success: true, data: updated };
+    // an existing client asked to pay now (no new invite email): tell them
+    if (email && !changed && dto.client_pays && !event.client_pays) {
+      const planner = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+      await this.mail
+        .sendBookingNotification({
+          to: email,
+          recipientName: '',
+          subject: `Add a card to pay the vendors for “${event.name}”`,
+          message: `${planner?.name ?? 'Your planner'} asked you to pay the vendors for ${event.name}. Add a card on the event page; each vendor is charged on it when they accept, and you'll see what each one costs.`,
+          status: 'INVITE',
+          listingTitle: event.name,
+          ctaUrl: `${appConfig().app.client_app_url}/my-events/${eventId}`,
+        })
+        .catch(() => null);
+    }
+    const { client_payer_id: _payer, client_payment_method_id: _pm, ...shown } = updated;
+    return { success: true, data: { ...shown, payment: await this.paymentState({ ...event, ...updated }) } };
+  }
+
+  /** Who pays an event's vendors and whether the client's card is ready (what planner and client see). */
+  private async paymentState(event: { client_pays: boolean; client_payment_method_id: string | null }) {
+    return {
+      client_pays: event.client_pays,
+      client_card: event.client_pays ? await cardLabelOf(event.client_payment_method_id) : null,
+      // booking for the event waits for it
+      needs_card: event.client_pays && !event.client_payment_method_id,
+    };
+  }
+
+  /**
+   * The client picks the card that pays this event's vendors (their own saved card). Active bookings
+   * they pay for switch to it, and a payment that failed is tried again on it shortly.
+   */
+  async setClientCard(eventId: string, userId: string, paymentMethodId: string) {
+    const { event, role } = await this.access(eventId, userId);
+    if (role !== 'client') throw new ForbiddenException('Only the client can add the card for this event');
+    assertNotCancelled(event);
+    if (!event.client_pays) throw new BadRequestException('Your planner pays the vendors for this event.');
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { billing_id: true, name: true } });
+    const pm = await StripePayment.retrievePaymentMethod(paymentMethodId).catch(() => null);
+    const owner = typeof pm?.customer === 'string' ? pm.customer : pm?.customer?.id;
+    if (!pm || !user?.billing_id || owner !== user.billing_id) throw new ForbiddenException('That card is not on your account');
+    if (pm.type !== 'card') throw new BadRequestException('Please choose a card.');
+
+    await this.prisma.event.update({ where: { id: eventId }, data: { client_payer_id: userId, client_payment_method_id: paymentMethodId } });
+    const active = await this.prisma.booking.findMany({
+      where: { payer_id: userId, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS] }, event_bookings: { some: { event_id: eventId } } },
+      select: { id: true },
+    });
+    if (active.length) {
+      const ids = active.map((b) => b.id);
+      await this.prisma.booking.updateMany({ where: { id: { in: ids } }, data: { payment_method_id: paymentMethodId, payment_method_type: null } });
+      // failed payments go back in the queue on the new card (the payment sweep takes them in a few minutes)
+      await this.prisma.bookingInstallment.updateMany({
+        where: { booking_id: { in: ids }, status: InstallmentStatus.FAILED },
+        data: { status: InstallmentStatus.SCHEDULED, attempts: 0, next_attempt_at: null },
+      });
+    }
+    void this.push.sendToUser(event.event_planner_id, { title: 'Card added', body: `${user.name ?? 'Your client'} added a card for ${event.name}. You can book vendors for it now.`, data: { type: 'event', eventId } }, 'booking_updates');
+    return { success: true, data: await this.paymentState({ client_pays: true, client_payment_method_id: paymentMethodId }) };
   }
 
   // ─── Saved vendor teams ───────────────────────────────────────────────────

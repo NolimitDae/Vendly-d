@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Chip, GradientButton, ui } from '../brand';
 import { DARK, FONTS } from '../../constants/colors';
-import { EventToolsService, type BudgetSummary, type VendorTeam } from '../../services/eventTools.service';
+import { EventToolsService, type BudgetSummary, type EventPayment, type VendorTeam } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
 
 /** $1,200 for whole dollars, $1,207.50 otherwise */
@@ -68,12 +68,21 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function ClientShareCard({ eventId, email, seesBudget, onChanged }: { eventId: string; email?: string | null; seesBudget?: boolean; onChanged: () => void }) {
   const [value, setValue] = useState(email ?? '');
   const [busy, setBusy] = useState(false);
-  const save = async (body: { email?: string | null; sees_budget?: boolean }) => {
+  // who pays the vendors, and the client's card
+  const [payment, setPayment] = useState<EventPayment | null>(null);
+  useEffect(() => {
+    EventToolsService.overview(eventId)
+      .then((r) => setPayment(r.data?.data?.payment ?? null))
+      .catch(() => setPayment(null));
+  }, [eventId, email]);
+  const save = async (body: { email?: string | null; sees_budget?: boolean; client_pays?: boolean }) => {
     setBusy(true);
     try {
-      await EventToolsService.setClient(eventId, body);
+      const res = await EventToolsService.setClient(eventId, body);
+      if (res.data?.data?.payment) setPayment(res.data.data.payment);
       onChanged();
       if (body.email) Alert.alert('Shared', `We emailed ${body.email} a link. They see the vendors, run of show and files.`);
+      if (body.client_pays) Alert.alert('Asked your client', 'We emailed your client to add a card. You can book vendors for this event once they have.');
     } catch (e) {
       Alert.alert('Could not share', apiError(e));
     } finally {
@@ -98,6 +107,19 @@ export function ClientShareCard({ eventId, email, seesBudget, onChanged }: { eve
         )}
         <GradientButton title={email && value.trim().toLowerCase() === email ? 'Shared ✓' : 'Share'} onPress={() => value.trim() && save({ email: value.trim() })} loading={busy} style={{ flex: 1 }} />
       </View>
+      {/* who pays the vendors booked for this event */}
+      <Text style={[s.h2, { fontSize: 15, marginTop: 4 }]}>Who pays the vendors?</Text>
+      <View style={s.chips} accessibilityRole="radiogroup">
+        <Chip label="I pay" active={!payment?.client_pays} onPress={() => payment?.client_pays && save({ client_pays: false })} />
+        <Chip label="My client pays" active={!!payment?.client_pays} onPress={() => (email ? !payment?.client_pays && save({ client_pays: true }) : Alert.alert('Share it first', 'Add your client’s email above first: they add their card when they open the invite.'))} />
+      </View>
+      <Text style={s.muted}>
+        {!payment?.client_pays
+          ? 'You pay each vendor with your card when they accept.'
+          : payment.needs_card
+            ? `Waiting for ${email} to open the invite and add a card. You can book vendors for this event once they have.`
+            : `Vendors are charged on your client's ${payment.client_card ?? 'card'} when they accept. Your client sees each price.`}
+      </Text>
     </View>
   );
 }

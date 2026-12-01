@@ -1,8 +1,10 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { EventToolsService } from './event-tools.service';
+import { StripePayment } from 'src/common/lib/Payment/stripe/StripePayment';
 
 jest.mock('src/common/lib/Disk/TanvirStorage', () => ({ TanvirStorage: { url: (p: string) => `https://cdn.test/${p}` } }));
 jest.mock('src/config/app.config', () => ({ __esModule: true, default: () => ({ app: { url: 'https://api.test', client_app_url: 'https://app.test' }, storageUrl: { avatar: 'a', attachment: 'b' } }) }));
+jest.mock('src/common/lib/Payment/stripe/StripePayment', () => ({ StripePayment: { retrievePaymentMethod: jest.fn() } }));
 jest.mock('src/modules/contracts/private-storage', () => ({
   PrivateStorage: { newKey: (f: string, e: string) => `${f}/k.${e}`, put: jest.fn(), get: jest.fn().mockResolvedValue(Buffer.from('x')) },
   SignedUrl: { sign: () => 'signed', verify: jest.fn() },
@@ -15,7 +17,8 @@ const prisma: any = {
   eventFile: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn(), create: jest.fn(), delete: jest.fn(), count: jest.fn().mockResolvedValue(0) },
   eventBooking: { findMany: jest.fn().mockResolvedValue([]) },
   budgetItem: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn(), create: jest.fn() },
-  booking: { findUnique: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+  booking: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+  bookingInstallment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
   vendorTeam: { findFirst: jest.fn(), findMany: jest.fn(), findUnique: jest.fn(), create: jest.fn(), updateMany: jest.fn() },
   conversation: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn() },
   message: { create: jest.fn(), count: jest.fn().mockResolvedValue(0) },
@@ -355,6 +358,42 @@ describe('EventToolsService', () => {
       await expect(service.searchTeamVendors('planner', 'a')).resolves.toEqual({ success: true, data: [] });
       await expect(service.searchTeamVendors('planner', undefined)).resolves.toEqual({ success: true, data: [] });
       expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('client pays', () => {
+    it('needs the client email first, and asks an existing client for a card', async () => {
+      prisma.event.findUnique.mockResolvedValueOnce(event({ client_email: null, client_pays: false }));
+      await expect(service.setClient('e1', 'planner', { client_pays: true })).rejects.toThrow(/client’s email first/);
+
+      prisma.event.findUnique.mockResolvedValue(event({ client_email: 'ada@example.com', client_pays: false }));
+      prisma.event.update.mockResolvedValue({ client_email: 'ada@example.com', client_pays: true, client_payer_id: null, client_payment_method_id: null });
+      prisma.user.findUnique.mockResolvedValue({ name: 'Amara' });
+      const res = await service.setClient('e1', 'planner', { client_pays: true });
+      expect(prisma.event.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ client_pays: true }) }));
+      expect(res.data.payment).toEqual({ client_pays: true, client_card: null, needs_card: true });
+      expect(mail.sendBookingNotification).toHaveBeenCalledWith(expect.objectContaining({ to: 'ada@example.com', subject: expect.stringContaining('Add a card') }));
+    });
+
+    it('the client adds their own card, which their active bookings and failed payments switch to', async () => {
+      prisma.event.findUnique.mockResolvedValue(event({ client_pays: true, status: 'PLANNING' }));
+      prisma.user.findUnique.mockResolvedValueOnce({ email: 'ada@example.com' }).mockResolvedValueOnce({ billing_id: 'cus_ada', name: 'Ada' });
+      (StripePayment.retrievePaymentMethod as jest.Mock).mockResolvedValue({ customer: 'cus_ada', type: 'card', card: { brand: 'visa', last4: '4242' } });
+      prisma.booking.findMany.mockResolvedValue([{ id: 'b1' }]);
+      const res = await service.setClientCard('e1', 'ada', 'pm_ada');
+      expect(prisma.event.update).toHaveBeenCalledWith({ where: { id: 'e1' }, data: { client_payer_id: 'ada', client_payment_method_id: 'pm_ada' } });
+      expect(prisma.booking.updateMany).toHaveBeenCalledWith({ where: { id: { in: ['b1'] } }, data: { payment_method_id: 'pm_ada', payment_method_type: null } });
+      expect(prisma.bookingInstallment.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { booking_id: { in: ['b1'] }, status: 'FAILED' } }));
+      expect(res.data).toEqual({ client_pays: true, client_card: 'Visa •••• 4242', needs_card: false });
+      expect(push.sendToUser).toHaveBeenCalledWith('planner', expect.objectContaining({ title: 'Card added' }), 'booking_updates');
+    });
+
+    it("refuses someone else's card, and anyone but the client", async () => {
+      prisma.event.findUnique.mockResolvedValue(event({ client_pays: true, status: 'PLANNING' }));
+      prisma.user.findUnique.mockResolvedValueOnce({ email: 'ada@example.com' }).mockResolvedValueOnce({ billing_id: 'cus_ada' });
+      (StripePayment.retrievePaymentMethod as jest.Mock).mockResolvedValue({ customer: 'cus_other', type: 'card' });
+      await expect(service.setClientCard('e1', 'ada', 'pm_x')).rejects.toThrow('That card is not on your account');
+      await expect(service.setClientCard('e1', 'planner', 'pm_x')).rejects.toThrow(/Only the client/);
     });
   });
 });

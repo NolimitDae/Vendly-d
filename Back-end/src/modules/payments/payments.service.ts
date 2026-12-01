@@ -228,9 +228,12 @@ export class PaymentsService {
   async removeCard(userId: string, paymentMethodId: string) {
     await this.assertOwnsCard(userId, paymentMethodId);
     const inUse = await this.prisma.booking.count({
-      where: { customer_id: userId, payment_method_id: paymentMethodId, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS] } },
+      where: { OR: [{ customer_id: userId }, { payer_id: userId }], payment_method_id: paymentMethodId, status: { in: [BookingStatus.PENDING, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS] } },
     });
     if (inUse > 0) throw new BadRequestException('This card is used by an active booking. Change that booking’s card first.');
+    // a client's card that pays an event's vendors
+    const forEvent = await this.prisma.event.count({ where: { client_payer_id: userId, client_payment_method_id: paymentMethodId, client_pays: true, status: { notIn: ['COMPLETED', 'CANCELLED'] } } });
+    if (forEvent > 0) throw new BadRequestException('This card pays the vendors for an event. Choose another card on the event page first.');
     await StripePayment.detachPaymentMethod(paymentMethodId);
     return { success: true };
   }
@@ -330,6 +333,8 @@ export class PaymentsService {
           select: {
             id: true, customer_id: true, vendor_id: true, payment_method_id: true, payment_method_type: true, status: true, payment_plan: true, deposit_rules: true, payment_due_by: true, amount: true, service_fee: true,
             listing: { select: { title: true } }, customer: { select: { email: true, name: true, billing_id: true } }, vendor: { select: { email: true, name: true } },
+            // a planner's client paying for the event's vendors: their card and Stripe customer
+            payer_id: true, payer: { select: { billing_id: true } },
           },
         },
       },
@@ -341,7 +346,14 @@ export class PaymentsService {
       return this.prisma.bookingInstallment.update({ where: { id: inst.id }, data: { status: InstallmentStatus.CANCELLED } });
     }
     const paymentMethod = paymentMethodOverride ?? b.payment_method_id;
-    if (!paymentMethod || !b.customer.billing_id) {
+    // whose Stripe customer the card is on: the payer's (a planner's client) or the customer's; a card
+    // picked for this one charge is charged on its own owner
+    let billingCustomer = b.payer_id ? b.payer?.billing_id ?? null : b.customer.billing_id;
+    if (paymentMethodOverride && paymentMethodOverride !== b.payment_method_id) {
+      const pm = await StripePayment.retrievePaymentMethod(paymentMethodOverride).catch(() => null);
+      billingCustomer = (typeof pm?.customer === 'string' ? pm.customer : pm?.customer?.id) ?? null;
+    }
+    if (!paymentMethod || !billingCustomer) {
       // counts as an attempt and waits for the customer: retrying without a card can't work, and an
       // unchanged row would be picked up (and emailed about) again by every run of the sweep
       return this.recordFailure(inst.id, inst.attempts + 1, 'No saved card on this booking', b, inst, undefined, true);
@@ -369,7 +381,7 @@ export class PaymentsService {
       const pi = await StripePayment.chargeSavedCard({
         amount: Number(inst.amount),
         currency: inst.currency,
-        customerId: b.customer.billing_id,
+        customerId: billingCustomer,
         paymentMethodId: paymentMethod,
         bookingId: b.id,
         installmentId: inst.id,
@@ -892,7 +904,27 @@ export class PaymentsService {
         .catch(() => null);
     }
     void this.push.sendToUser(b.customer_id, { title: 'Payment problem', body, data: { type: 'booking', bookingId: b.id } }, 'payments');
+    await this.tellPayer(b.id, `Payment problem — ${title}`, body, Number(inst.amount));
     return updated;
+  }
+
+  /**
+   * A booking paid by a planner's client: the client hears about its payments too (their card), with a
+   * link to the event, where they can change the card. The planner (the customer) is told as usual.
+   */
+  async tellPayer(bookingId: string, subject: string, body: string, amount?: number) {
+    const row = await this.prisma.booking
+      .findUnique({ where: { id: bookingId }, select: { payer_id: true, payer: { select: { email: true, name: true } }, listing: { select: { title: true } }, event_bookings: { select: { event_id: true }, take: 1 } } })
+      .catch(() => null);
+    if (!row?.payer_id) return;
+    const eventId = row.event_bookings[0]?.event_id;
+    const url = `${appConfig().app.client_app_url}/my-events/${eventId ?? ''}`;
+    if (row.payer?.email) {
+      await this.mail
+        .sendBookingNotification({ to: row.payer.email, recipientName: row.payer.name ?? '', subject, message: `${body} You can change the card on the event page.`, status: 'PAYMENT_FAILED', listingTitle: row.listing?.title ?? 'Event booking', ...(amount != null ? { amount } : {}), ctaUrl: url, ctaLabel: 'Open the event' })
+        .catch(() => null);
+    }
+    void this.push.sendToUser(row.payer_id, { title: 'Payment problem', body, data: { type: 'event', eventId } }, 'payments');
   }
 
   /**
@@ -981,6 +1013,7 @@ export class PaymentsService {
         .catch(() => null);
     }
     void this.push.sendToUser(b.customer_id, { title: p.reminder ? 'Payment due soon' : `Pending ${what}`, body, data: { type: 'booking', bookingId: b.id } }, 'payments');
+    await this.tellPayer(b.id, p.reminder ? `${rules.reminderHours} hours left to pay — ${title}` : `Payment needed by ${when} — ${title}`, body, p.amount);
     if (p.tellVendor && b.vendor_id) {
       const vendorBody = `${b.customer.name ?? 'The customer'}'s ${what} of ${amount} for ${title} didn't go through. They have until ${when} (${rules.dueHours} hours) to pay. If they don't, the booking is cancelled automatically and you keep what the cancellation terms give you.`;
       void this.push.sendToUser(b.vendor_id, { title: `Pending ${what}`, body: vendorBody, data: { type: 'booking', bookingId: b.id } }, 'booking_updates');
@@ -996,10 +1029,11 @@ export class PaymentsService {
   async retryInstallment(bookingId: string, installmentId: string, customerId: string, paymentMethodId?: string) {
     const inst = await this.prisma.bookingInstallment.findFirst({
       where: { id: installmentId, booking_id: bookingId },
-      include: { booking: { select: { customer_id: true, status: true, dispute_resolution: true, amount: true, service_fee: true, payment_plan: true, security_deposit: true } } },
+      include: { booking: { select: { customer_id: true, payer_id: true, status: true, dispute_resolution: true, amount: true, service_fee: true, payment_plan: true, security_deposit: true } } },
     });
     if (!inst) throw new NotFoundException('Installment not found');
-    if (inst.booking.customer_id !== customerId) throw new ForbiddenException('Access denied');
+    // the customer, or the planner's client paying for it
+    if (inst.booking.customer_id !== customerId && inst.booking.payer_id !== customerId) throw new ForbiddenException('Access denied');
     // nothing more is charged on a cancelled, declined or fully refunded booking
     if (this.bookingEnded(inst.booking)) throw new BadRequestException('This booking has ended, so there is nothing more to pay.');
     if (isClearing(inst)) throw new ConflictException(`A bank payment for this is on its way. It takes ${BANK_CLEARING_TEXT} to clear.`);
@@ -1014,7 +1048,11 @@ export class PaymentsService {
         const why = bankNotAllowedReason({ total: Number(inst.booking.amount ?? 0) + Number(inst.booking.service_fee ?? 0), plan: inst.booking.payment_plan, securityDeposit: inst.booking.security_deposit });
         if (why || inst.capture_manually) throw new BadRequestException(why ?? 'This payment needs a card. Please choose a card.');
       }
-      await this.prisma.booking.update({ where: { id: bookingId }, data: { payment_method_id: paymentMethodId, payment_method_type: isBank(type) ? BANK : null } });
+      // whoever's card it is pays from now on (the customer's own card: no separate payer)
+      await this.prisma.booking.update({
+        where: { id: bookingId },
+        data: { payment_method_id: paymentMethodId, payment_method_type: isBank(type) ? BANK : null, payer_id: customerId === inst.booking.customer_id ? null : customerId },
+      });
     }
     // a fresh attempt window: the retry counter starts over for the new card. Only while the row is as
     // read: the sweep or the automatic retry may have just claimed it, and resetting it then would charge twice
@@ -2008,7 +2046,7 @@ export class PaymentsService {
         where: { id: installmentId },
         select: {
           label: true, amount: true, currency: true, paid_at: true, payment_method_type: true,
-          booking: { select: { id: true, status: true, dispute_resolution: true, payment_method_id: true, listing: { select: { title: true } }, rental_reservations: { select: { item: { select: { title: true } } } }, customer: { select: { email: true, name: true } } } },
+          booking: { select: { id: true, status: true, dispute_resolution: true, payment_method_id: true, listing: { select: { title: true } }, rental_reservations: { select: { item: { select: { title: true } } } }, customer: { select: { email: true, name: true } }, payer: { select: { email: true, name: true } } } },
         },
       });
       const b = i?.booking;
@@ -2017,11 +2055,33 @@ export class PaymentsService {
       const title = bookingTitle(b);
       const card = await this.cardLabel(b.payment_method_id);
       const amount = money(i.amount, i.currency);
+      // a planner's client paid with their card: the receipt is theirs, and the planner gets a copy
+      if (b.payer?.email) {
+        await this.mail
+          .sendBookingNotification({
+            to: b.payer.email,
+            recipientName: b.payer.name ?? '',
+            subject: `Receipt — ${title}`,
+            message: `Thanks for your payment. We charged ${amount}${card ? ` to your ${card}` : ''} for ${title} (${i.label}).`,
+            status: 'RECEIPT',
+            listingTitle: title,
+            lines: [
+              { label: 'Charged for', value: i.label },
+              { label: 'Amount', value: amount },
+              ...(card ? [{ label: 'Card', value: card }] : []),
+              { label: 'Date', value: shortDate(i.paid_at ?? new Date()) },
+              { label: 'Booking reference', value: b.id },
+            ],
+          })
+          .catch(() => null);
+      }
       const queued = await this.mail.sendBookingNotification({
         to: b.customer.email,
         recipientName: b.customer.name ?? '',
         subject: `Receipt — ${title}`,
-        message: `Thanks for your payment. We charged ${amount}${card ? ` to your ${card}` : ''} for ${title} (${i.label}).`,
+        message: b.payer
+          ? `Your client's card was charged ${amount}${card ? ` (${card})` : ''} for ${title} (${i.label}).`
+          : `Thanks for your payment. We charged ${amount}${card ? ` to your ${card}` : ''} for ${title} (${i.label}).`,
         status: 'RECEIPT',
         listingTitle: title,
         lines: [

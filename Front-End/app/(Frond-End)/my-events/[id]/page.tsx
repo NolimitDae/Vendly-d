@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import RunOfShow from "@/components/events/RunOfShow";
 import EventFiles from "@/components/events/EventFiles";
 import ClientContractsList from "@/components/contracts/ClientContractsList";
+import SavedCards from "@/components/payments/SavedCards";
 import { EventToolsService, usd, type EventOverview } from "@/service/events/eventTools.service";
 import { ChatService } from "@/service/chat/chat.service";
 import { errorMessage } from "@/service/rentals/rentals.service";
@@ -89,6 +90,8 @@ export default function SharedEventPage() {
           </p>
         </div>
 
+        {ev.role === "client" && ev.payment?.client_pays && ev.status !== "CANCELLED" && <ClientPaymentCard eventId={ev.id} payment={ev.payment} onSaved={load} />}
+
         <div className="flex gap-1 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-1.5" role="tablist">
           {((ev.role === "client" ? ["schedule", "vendors", "files", "contracts"] : ["schedule", "vendors", "files"]) as Section[]).map((k) => (
             <button key={k} role="tab" aria-selected={section === k} onClick={() => setSection(k)} className={cn("flex-1 py-2 rounded-xl text-sm font-medium transition", section === k ? "bg-primary text-primary-foreground" : "text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700")}>
@@ -117,5 +120,54 @@ export default function SharedEventPage() {
         {section === "contracts" && ev.role === "client" && <ClientContractsList eventId={ev.id} />}
       </div>
     </div>
+  );
+}
+
+/**
+ * The client pays the vendors for this event: they choose (or add) the card that's charged when each
+ * vendor accepts. Changing it moves their active bookings to the new card and retries a failed payment.
+ */
+function ClientPaymentCard({ eventId, payment, onSaved }: { eventId: string; payment: NonNullable<EventOverview["payment"]>; onSaved: () => void }) {
+  const [card, setCard] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [changing, setChanging] = useState(payment.needs_card);
+  const save = async () => {
+    if (!card) return toast.error("Choose or add a card first.");
+    setSaving(true);
+    try {
+      await EventToolsService.setClientCard(eventId, card);
+      toast.success("Card saved for this event");
+      setChanging(false);
+      onSaved();
+    } catch (e) {
+      toast.error(errorMessage(e, "Couldn't save the card. Try again."));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="bg-white dark:bg-gray-800 rounded-2xl border border-primary/30 p-6 space-y-3" aria-labelledby="client-pay">
+      <h2 id="client-pay" className="font-semibold text-gray-900 dark:text-white">You pay the vendors for this event</h2>
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        {payment.needs_card
+          ? "Your planner asked you to pay. Add a card: each vendor is charged on it when they accept, and Vendly holds the money until the job is done. Your planner can book vendors once it's added."
+          : `Vendors are charged on your ${payment.client_card ?? "card"} when they accept. Vendly holds the money until the job is done.`}
+      </p>
+      {changing ? (
+        <div className="space-y-3">
+          <SavedCards selected={card} onSelect={setCard} />
+          <div className="flex gap-2">
+            {!payment.needs_card && (
+              <button type="button" onClick={() => setChanging(false)} className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm">Cancel</button>
+            )}
+            <button type="button" onClick={save} disabled={saving || !card} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60 inline-flex items-center gap-2">
+              {saving && <Loader2 className="w-4 h-4 animate-spin" />}Use this card
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setChanging(true)} className="text-sm font-medium text-primary hover:underline">Change card</button>
+      )}
+    </section>
   );
 }
