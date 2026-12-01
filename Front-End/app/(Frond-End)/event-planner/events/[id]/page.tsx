@@ -31,7 +31,7 @@ import { ReviewService } from "@/service/review/review.service";
 import { MessagesSquare } from "lucide-react";
 import EventStatusActions, { EventCancelledBanner, EventCompletedBanner, canEditEvent, isEventReadOnly } from "@/components/events/EventStatusActions";
 import EditEventDialog from "@/components/events/EditEventDialog";
-import SuggestedServicesCard, { type AddedBudgetLine } from "@/components/planning/SuggestedServicesCard";
+import SuggestedServicesCard from "@/components/planning/SuggestedServicesCard";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -266,14 +266,15 @@ export default function EventDetailPage() {
     }
   };
 
-  // "Add to budget" from the suggested services: the new line shows in the budget tab too
-  const handleSuggestedBudget = (line: AddedBudgetLine) => {
-    setEvent((prev) => (prev ? { ...prev, budget_items: [...prev.budget_items, line] } : prev));
-    setBudget((prev) =>
-      prev
-        ? { ...prev, items: [...prev.items, line], total_allocated: prev.total_allocated + line.allocated, remaining: prev.remaining - line.allocated }
-        : prev,
-    );
+  // the suggested services' list is the event's budget lines: reload them (budget tab) after a change
+  const handleSuggestedBudget = () => {
+    if (!id) return;
+    Promise.all([EventsService.getOne(id), EventsService.getBudget(id)])
+      .then(([evRes, budRes]) => {
+        if (evRes.data?.success) setEvent(evRes.data.data);
+        if (budRes.data?.success) setBudget(budRes.data.data);
+      })
+      .catch(() => {});
   };
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -520,7 +521,7 @@ export default function EventDetailPage() {
             eventId={event.id}
             readOnly={readOnly}
             refreshKey={`${toolsKey}-${event.updated_at ?? ""}-${event.bookings.length}`}
-            onBudgetAdded={handleSuggestedBudget}
+            onBudgetChanged={handleSuggestedBudget}
           />
           </div>
         )}

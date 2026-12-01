@@ -11,7 +11,7 @@ jest.mock('@/service/planning/planning.service', () => ({
   PlanningService: { checklist: jest.fn(), eventPlan: jest.fn() },
 }));
 jest.mock('@/service/events/events.service', () => ({
-  EventsService: { addBudgetItem: jest.fn() },
+  EventsService: { addBudgetItem: jest.fn(), updateBudgetItem: jest.fn() },
 }));
 jest.mock('react-toastify', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
@@ -56,40 +56,64 @@ describe('SuggestedServicesCard', () => {
     expect(screen.queryByRole('link', { name: /Venues/ })).not.toBeInTheDocument();
   });
 
-  it('adds a budget line at the suggested amount and marks it covered', async () => {
+  it('Add puts a service on the list with no price, then records one booked elsewhere', async () => {
     (PlanningService.eventPlan as jest.Mock).mockResolvedValue(response());
     (EventsService.addBudgetItem as jest.Mock).mockResolvedValue({
-      data: { success: true, data: { id: 'b1', category: 'Photography & Video', allocated: '6000.00', spent: '0.00' } },
+      data: { success: true, data: { id: 'b1', category: 'Photography & Video', allocated: '0.00', spent: '0.00' } },
     });
-    const onBudgetAdded = jest.fn();
+    (EventsService.updateBudgetItem as jest.Mock).mockResolvedValue({ data: { success: true } });
+    const onBudgetChanged = jest.fn();
     const user = userEvent.setup();
-    render(<SuggestedServicesCard eventId="e1" onBudgetAdded={onBudgetAdded} />);
+    render(<SuggestedServicesCard eventId="e1" onBudgetChanged={onBudgetChanged} />);
 
-    await user.click(await screen.findByRole('button', { name: 'Add to budget: Photography & Video, $6,000' }));
+    // the suggested amount is a hint, not on the button
+    expect((await screen.findAllByText('Typical: about $6,000 (30% of your budget)')).length).toBe(2);
+    await user.click(screen.getByRole('button', { name: 'Add to your list: Photography & Video' }));
+    expect(EventsService.addBudgetItem).toHaveBeenCalledWith('e1', { category: 'Photography & Video', allocated: 0, note: 'To book' });
+    expect(onBudgetChanged).toHaveBeenCalled();
 
-    await waitFor(() => expect(screen.getByText('2 of 3 covered')).toBeInTheDocument());
-    expect(EventsService.addBudgetItem).toHaveBeenCalledWith('e1', { category: 'Photography & Video', allocated: 6000, note: 'Suggested split' });
-    expect(onBudgetAdded).toHaveBeenCalledWith({ id: 'b1', category: 'Photography & Video', allocated: 6000, spent: 0 });
-    expect(screen.getByText('✓ In budget')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Add to budget: Photography/ })).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Photography & Video on your list' });
+    // or find one on Vendly, for this event
+    expect(within(dialog).getByRole('link', { name: 'Find vendors: Photography & Video' })).toHaveAttribute('href', '/marketplace?category_id=photo&date=2027-06-12&event=e1');
+    await user.click(within(dialog).getByRole('button', { name: /booked one outside Vendly/ }));
+    await user.type(within(dialog).getByLabelText(/Vendor/), 'Lens Co');
+    await user.type(within(dialog).getByLabelText(/Price/), '1,500');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(EventsService.updateBudgetItem).toHaveBeenCalledWith('e1', 'b1', { allocated: 1500, spent: 1500, note: 'Booked outside Vendly: Lens Co' });
     expect(toast.success).toHaveBeenCalled();
   });
 
-  it('read-only events show no actions; no budget hides "Add to budget" with a hint', async () => {
+  it('shows a service booked elsewhere with its vendor and price', async () => {
+    (PlanningService.eventPlan as jest.Mock).mockResolvedValue(
+      response({
+        items: items.map((i) =>
+          i.category.id === 'photo'
+            ? { ...i, covered: true, covered_by: 'outside', list_item: { id: 'b1', category: 'Photography & Video', allocated: 1500, spent: 1500, note: 'Booked outside Vendly: Lens Co' } }
+            : i,
+        ),
+      }),
+    );
+    render(<SuggestedServicesCard eventId="e1" />);
+    expect(await screen.findByText('✓ Booked elsewhere')).toBeInTheDocument();
+    expect(screen.getByText('Lens Co · $1,500')).toBeInTheDocument();
+  });
+
+  it('read-only events show no actions; no budget gives a hint', async () => {
     (PlanningService.eventPlan as jest.Mock).mockResolvedValue(
       response({ budget: null, items: items.map((i) => ({ ...i, suggested_budget: null })), event: { id: 'e1', name: 'x', status: 'PLANNING', type_set: false } }),
     );
     const { rerender } = render(<SuggestedServicesCard eventId="e1" />);
     await waitFor(() => expect(screen.getByText(/Add a total budget to see a suggested split/)).toBeInTheDocument());
     expect(screen.getByText(/Set the event type/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Add to budget/ })).not.toBeInTheDocument();
+    // Add works without a budget too (no price on it)
+    expect(screen.getAllByRole('button', { name: /Add to your list/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
 
     (PlanningService.eventPlan as jest.Mock).mockResolvedValue(response());
     rerender(<SuggestedServicesCard eventId="e1" readOnly refreshKey={2} />);
     await waitFor(() => expect(screen.getByText('1 of 3 covered')).toBeInTheDocument());
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Add to budget/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add to your list/ })).not.toBeInTheDocument();
   });
 
   it('says so when suggestions fail to load', async () => {

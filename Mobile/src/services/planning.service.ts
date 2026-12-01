@@ -29,7 +29,12 @@ export interface PlanItem {
   search: PlanSearch;
   /** event plans only */
   covered?: boolean;
-  covered_by?: 'booking' | 'budget' | 'venue' | null;
+  /** outside: booked with a vendor not on Vendly (a price paid, from the planner's list) */
+  covered_by?: 'booking' | 'budget' | 'outside' | 'venue' | null;
+  /** added to the planner's list (Add) but not booked or budgeted yet */
+  on_list?: boolean;
+  /** the planner's line for this service, when there is one */
+  list_item?: { id: string; category: string; allocated: number; spent: number; note: string | null } | null;
 }
 
 export interface Plan {

@@ -119,6 +119,9 @@ export const EventsService = {
   addBudgetItem: (eventId: string, data: { category: string; allocated: number; spent?: number; note?: string }) =>
     api.post<{ success: boolean; data: BudgetItem }>(`/events/${eventId}/budget`, data),
 
+  updateBudgetItem: (eventId: string, itemId: string, data: { category?: string; allocated?: number; spent?: number; note?: string }) =>
+    api.patch<{ success: boolean; data: BudgetItem }>(`/events/${eventId}/budget/${itemId}`, data),
+
   addTask: (eventId: string, data: { title: string; due_date?: string }) =>
     api.post<{ success: boolean; data: EventTask }>(`/events/${eventId}/tasks`, data),
 

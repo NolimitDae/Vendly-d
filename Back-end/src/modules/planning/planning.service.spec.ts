@@ -118,7 +118,7 @@ describe('PlanningService', () => {
         { booking: { status: 'CONFIRMED', listing: { category_id: 'photo' } } },
         { booking: { status: 'CANCELLED', listing: { category_id: 'music' } } },
       ],
-      budget_items: [{ category: 'Catering' }],
+      budget_items: [{ id: 'l1', category: 'Catering', allocated: 6000, spent: 0, note: null }],
     };
 
     it('404s and 403s', async () => {
@@ -137,6 +137,22 @@ describe('PlanningService', () => {
       expect(res.data.date).toBe('2027-06-12');
       expect(res.data.items.reduce((s, i) => s + (i.suggested_budget ?? 0), 0)).toBe(30000);
       expect(res.data.event).toEqual({ id: 'e1', name: 'Ada & Sam', status: 'PLANNING', type_set: true });
+    });
+
+    it('tells on-the-list, budgeted and booked-elsewhere lines apart', async () => {
+      prisma.event.findUnique.mockResolvedValue({
+        ...event,
+        budget_items: [
+          { id: 'l1', category: 'Catering', allocated: 0, spent: 0, note: 'To book' },
+          { id: 'l2', category: 'Photography', allocated: 1500, spent: 1500, note: 'Booked outside Vendly: Lens Co' },
+        ],
+        bookings: [],
+      });
+      const res = await service.eventPlan('e1', 'planner-1', today);
+      const food = res.data.items.find((i) => i.category.id === 'food')!;
+      const photo = res.data.items.find((i) => i.category.id === 'photo')!;
+      expect(food).toMatchObject({ covered: false, covered_by: null, on_list: true, list_item: { id: 'l1', allocated: 0, spent: 0 } });
+      expect(photo).toMatchObject({ covered: true, covered_by: 'outside', on_list: false, list_item: { id: 'l2', spent: 1500 } });
     });
 
     it('uses the venue for location and counts it as covering venues; no type = general rules', async () => {

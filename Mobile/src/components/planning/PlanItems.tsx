@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BrandGradient, Card } from '../brand';
+import { BrandGradient, Card, Field, GradientButton } from '../brand';
+import Sheet from '../Sheet';
 import { DARK, FONTS } from '../../constants/colors';
 import { EventsService } from '../../services/events.service';
 import { apiError } from '../../services/contracts.service';
@@ -19,8 +20,13 @@ import {
 const COVERED_LABEL: Record<NonNullable<PlanItem['covered_by']>, string> = {
   booking: 'Booked',
   budget: 'In budget',
+  outside: 'Booked elsewhere',
   venue: 'Venue set',
 };
+
+/** The note on a line for a vendor booked outside Vendly (the vendor's name after the colon). */
+const OUTSIDE_NOTE = 'Booked outside Vendly';
+const outsideVendor = (note?: string | null) => (note?.startsWith(OUTSIDE_NOTE) ? note.slice(OUTSIDE_NOTE.length).replace(/^:\s*/, '') : '');
 
 /** "Find vendors" (or "Browse all" when none are free): 44pt, gradient when there are vendors. */
 export function FindVendorsButton({ item, onPress }: { item: PlanItem; onPress: () => void }) {
@@ -121,8 +127,9 @@ export function PlanResultsList({ plan, onFind }: { plan: Plan; onFind: (item: P
 }
 
 /**
- * Planner event Overview: services this kind of event usually needs, covered (booked / budgeted) or
- * to do, with Find vendors (bookings link to the event) and Add to budget at the suggested amount.
+ * Planner event Overview: services this kind of event usually needs. "Add" puts one on the planner's
+ * list, then asks whether they already booked one (vendor and price, ticked off) or want to find a
+ * vendor on Vendly (bookings link to the event).
  */
 export function SuggestedServicesCard({
   eventId,
@@ -135,11 +142,14 @@ export function SuggestedServicesCard({
   readOnly?: boolean;
   refreshKey?: unknown;
   onFind: (item: PlanItem) => void;
+  /** the list is the event's budget lines: called when one is added or changed */
   onBudgetAdded?: () => void;
 }) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState<string | null>(null);
+  // the service whose "already booked?" sheet is open
+  const [asking, setAsking] = useState<PlanItem | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -153,23 +163,18 @@ export function SuggestedServicesCard({
     load();
   }, [load, refreshKey]);
 
-  const addToBudget = async (item: PlanItem) => {
-    if (item.suggested_budget == null) return;
+  // on the list first (no amount yet), then ask how it's being covered
+  const addToList = async (item: PlanItem) => {
     setAdding(item.category.id);
     try {
-      await EventsService.addBudgetItem(eventId, { category: item.category.name, allocated: item.suggested_budget, note: 'Suggested split' });
-      setPlan((p) =>
-        p
-          ? {
-              ...p,
-              items: p.items.map((i) => (i.category.id === item.category.id ? { ...i, covered: true, covered_by: 'budget' } : i)),
-              summary: p.summary ? { ...p.summary, covered: p.summary.covered + 1 } : p.summary,
-            }
-          : p,
-      );
+      const res = await EventsService.addBudgetItem(eventId, { category: item.category.name, allocated: 0, note: 'To book' });
+      const line = res.data?.data;
+      const listed: PlanItem = { ...item, on_list: true, list_item: line ? { id: line.id, category: line.category, allocated: 0, spent: 0, note: 'To book' } : null };
+      setPlan((p) => (p ? { ...p, items: p.items.map((i) => (i.category.id === item.category.id ? listed : i)) } : p));
       onBudgetAdded?.();
+      setAsking(listed);
     } catch (e) {
-      Alert.alert('Budget', apiError(e));
+      Alert.alert('Your list', apiError(e));
     } finally {
       setAdding(null);
     }
@@ -209,26 +214,42 @@ export function SuggestedServicesCard({
                     <Text style={[s.title, { flex: 1 }]}>{item.category.name}</Text>
                     <View style={[s.pill, item.covered && s.pillDone]}>
                       <Text style={[s.pillText, item.covered && { color: '#0B3B1E' }]}>
-                        {item.covered && item.covered_by ? `✓ ${COVERED_LABEL[item.covered_by]}` : 'To do'}
+                        {item.covered && item.covered_by ? `✓ ${COVERED_LABEL[item.covered_by]}` : item.on_list ? 'On your list' : 'To do'}
                       </Text>
                     </View>
                   </View>
                   <Text style={s.why}>{item.why}</Text>
                   {!!item.tip && <Text style={s.metaText}>{item.tip}</Text>}
                   {!item.covered && <Meta item={item} />}
+                  {item.covered_by === 'outside' && item.list_item && (
+                    <Text style={[s.metaText, { color: '#fff' }]}>{[outsideVendor(item.list_item.note), money(item.list_item.spent)].filter(Boolean).join(' · ')}</Text>
+                  )}
+                  {!item.covered && item.suggested_budget != null && (
+                    <Text style={s.metaText}>{`Typical: about ${money(item.suggested_budget)} (${item.share_percent}% of your budget)`}</Text>
+                  )}
                   {!readOnly && !item.covered && (
                     <View style={s.actions}>
-                      {item.suggested_budget != null && (
+                      {item.on_list ? (
                         <Pressable
-                          onPress={() => addToBudget(item)}
+                          onPress={() => setAsking(item)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Booked elsewhere: ${item.category.name}`}
+                          style={({ pressed }) => [s.action, s.actionOutline, pressed && { opacity: 0.8 }]}
+                        >
+                          <Ionicons name="checkmark" size={16} color="#fff" />
+                          <Text style={s.actionText}>Booked elsewhere</Text>
+                        </Pressable>
+                      ) : (
+                        <Pressable
+                          onPress={() => addToList(item)}
                           disabled={adding === item.category.id}
                           accessibilityRole="button"
-                          accessibilityLabel={`Add to budget: ${item.category.name}, ${money(item.suggested_budget)}`}
+                          accessibilityLabel={`Add to your list: ${item.category.name}`}
                           accessibilityState={{ disabled: adding === item.category.id }}
                           style={({ pressed }) => [s.action, s.actionOutline, pressed && { opacity: 0.8 }]}
                         >
                           {adding === item.category.id ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="add" size={16} color="#fff" />}
-                          <Text style={s.actionText}>{`Add ${money(item.suggested_budget)}`}</Text>
+                          <Text style={s.actionText}>Add</Text>
                         </Pressable>
                       )}
                       <FindVendorsButton item={item} onPress={() => onFind(item)} />
@@ -240,7 +261,82 @@ export function SuggestedServicesCard({
           ))}
         </>
       )}
+      <BookedElsewhereSheet
+        eventId={eventId}
+        item={asking}
+        onClose={() => setAsking(null)}
+        onFind={(item) => {
+          setAsking(null);
+          onFind(item);
+        }}
+        onSaved={() => {
+          setAsking(null);
+          load();
+          onBudgetAdded?.();
+        }}
+      />
     </Card>
+  );
+}
+
+/**
+ * After Add (or "Booked elsewhere"): did they already book one outside Vendly? The vendor's name and
+ * the price go on their list and the service is ticked off. Or they find a vendor on Vendly.
+ */
+function BookedElsewhereSheet({ eventId, item, onClose, onFind, onSaved }: { eventId: string; item: PlanItem | null; onClose: () => void; onFind: (item: PlanItem) => void; onSaved: () => void }) {
+  const [booked, setBooked] = useState(false);
+  const [vendor, setVendor] = useState('');
+  const [price, setPrice] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    setBooked(false);
+    setVendor('');
+    setPrice('');
+  }, [item?.category.id]);
+
+  const amount = Number(price.replace(/[$,\s]/g, ''));
+  const valid = price.trim() !== '' && Number.isFinite(amount) && amount >= 0;
+  const save = async () => {
+    if (!item?.list_item || !valid) return;
+    setSaving(true);
+    try {
+      await EventsService.updateBudgetItem(eventId, item.list_item.id, {
+        allocated: amount,
+        spent: amount,
+        note: vendor.trim() ? `${OUTSIDE_NOTE}: ${vendor.trim()}` : OUTSIDE_NOTE,
+      });
+      onSaved();
+    } catch (e) {
+      Alert.alert('Your list', apiError(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet visible={!!item} onClose={onClose} title={item ? `${item.category.name} is on your list` : ''} subtitle={booked ? 'Who did you book, and for how much?' : 'Have you already booked one?'}>
+      {!booked ? (
+        <View style={{ gap: 10 }}>
+          <Pressable style={[s.action, s.actionOutline]} onPress={() => setBooked(true)} accessibilityRole="button">
+            <Ionicons name="checkmark" size={16} color="#fff" />
+            <Text style={s.actionText}>Yes, I booked one outside Vendly</Text>
+          </Pressable>
+          {item && <FindVendorsButton item={item} onPress={() => onFind(item)} />}
+          <Pressable onPress={onClose} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
+            <Text style={s.metaText}>Not yet, keep it on my list</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <Field label="Vendor (optional)" value={vendor} onChangeText={setVendor} maxLength={80} placeholder="e.g. Lens & Light Studio" />
+          <Field label="Price" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="$0" />
+          <GradientButton title="Save" onPress={save} loading={saving} disabled={!valid} />
+          <Pressable onPress={() => setBooked(false)} accessibilityRole="button" style={{ alignSelf: 'center', padding: 8 }}>
+            <Text style={s.metaText}>Back</Text>
+          </Pressable>
+        </View>
+      )}
+    </Sheet>
   );
 }
 

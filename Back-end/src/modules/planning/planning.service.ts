@@ -4,7 +4,10 @@ import { geocode, milesBetween } from 'src/modules/geo/geo';
 import { DEFAULT_RADIUS_MILES, availableOnDayWhere, liveListingWhere, nearBoxWhere, withinReach } from 'src/modules/marketplace/marketplace.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { PlanChecklistDto } from './dto/checklist.dto';
-import { buildChecklist, coveredBy, type ChecklistInput } from './planning-rules';
+import { budgetLineMatches, buildChecklist, coveredBy, type ChecklistInput, type CoveredBy } from './planning-rules';
+
+/** How a suggested service is covered on an event; 'outside': booked with a vendor not on Vendly. */
+type CoveredByState = CoveredBy | 'outside';
 
 export interface Near {
   lat: number;
@@ -49,7 +52,7 @@ export class PlanningService {
         total_budget: true,
         status: true,
         bookings: { select: { booking: { select: { status: true, listing: { select: { category_id: true } } } } } },
-        budget_items: { select: { category: true } },
+        budget_items: { select: { id: true, category: true, allocated: true, spent: true, note: true }, orderBy: { created_at: 'asc' } },
       },
     });
     if (!event) throw new NotFoundException('Event not found');
@@ -71,11 +74,23 @@ export class PlanningService {
     const covered = {
       venue: event.venue,
       bookings: event.bookings.map((b) => ({ status: b.booking.status as string, category_id: b.booking.listing?.category_id })),
-      budget_lines: event.budget_items.map((b) => b.category),
+      // budget lines are looked at below: they can be on the list, budgeted or booked elsewhere
+      budget_lines: [] as string[],
     };
+    const lines = event.budget_items.map((b) => ({ id: b.id, category: b.category, allocated: Number(b.allocated), spent: Number(b.spent ?? 0), note: b.note ?? null }));
     const items = plan.items.map((item) => {
-      const by = coveredBy(item.category, covered);
-      return { ...item, covered: !!by, covered_by: by };
+      const mine = lines.filter((l) => budgetLineMatches(l.category, item.category.name));
+      // the line the planner added for this service (Add): the one to fill in with a price
+      const line = mine[0] ?? null;
+      const booked = coveredBy(item.category, { ...covered, venue: null });
+      // booked on Vendly; else booked elsewhere (a price paid), budgeted (an amount set), or the venue set;
+      // a line with no amounts is only "on the list"
+      const by: CoveredByState | null =
+        booked === 'booking' ? 'booking'
+        : mine.some((l) => l.spent > 0) ? 'outside'
+        : mine.some((l) => l.allocated > 0) ? 'budget'
+        : coveredBy(item.category, covered);
+      return { ...item, covered: !!by, covered_by: by, on_list: !by && !!line, list_item: line };
     });
     return {
       success: true,
