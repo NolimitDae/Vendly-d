@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { CustomerProfileStackParams } from '../../navigation/types';
 import { useSlideUp } from '../../components/useSlideUp';
 import { useTabBarSpace } from '../../components/FloatingTabBar';
+import AppVersion from '../../components/AppVersion';
 
 type Item = { icon: keyof typeof Ionicons.glyphMap; label: string; onPress?: () => void; note?: string };
 
@@ -90,6 +91,7 @@ export default function CustomerProfile() {
             <DeleteAccountButton />
           </View>
         </View>
+        <AppVersion />
       </ScrollView>
 
       <Modal visible={confirm} transparent animationType="fade" onRequestClose={() => setConfirm(false)}>

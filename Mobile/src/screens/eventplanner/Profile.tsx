@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { EventPlannerService, type EventPlannerProfile } from '../../services/eventplanner.service';
 import { useSlideUp } from '../../components/useSlideUp';
 import { useTabBarSpace } from '../../components/FloatingTabBar';
+import AppVersion from '../../components/AppVersion';
 
 type Item = { icon: keyof typeof Ionicons.glyphMap; label: string; onPress?: () => void; note?: string; noteColor?: string };
 
@@ -95,6 +96,7 @@ export default function EPProfile() {
           </Pressable>
           <View style={{ marginTop: 12 }}><DeleteAccountButton /></View>
         </View>
+        <AppVersion />
       </ScrollView>
 
       <Modal visible={confirm} transparent animationType="fade" onRequestClose={() => setConfirm(false)}>
