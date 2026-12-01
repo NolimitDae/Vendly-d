@@ -6,6 +6,7 @@ import { FileText, Loader2 } from "lucide-react";
 import ModalWrapper from "../common/modal/ModalWrapper";
 import { openFile } from "@/lib/openFile";
 import { AdminService } from "@/service/admin/admin.service";
+import { toast } from "react-toastify";
 import { EVENT_TYPE_LABELS, PlannerStatus, PlannerStatusBadge } from "./tableConfig";
 
 export interface PlannerDetail {
@@ -65,12 +66,31 @@ interface Props {
   refreshKey?: number;
   onClose: () => void;
   onToggleStatus: (planner: PlannerDetail) => void;
+  /** after approving or rejecting, so the list can refresh */
+  onDecided?: () => void;
 }
 
 /** One planner for admins: profile, licence documents, events, bookings and what happened to the account. */
-export default function PlannerDetails({ userId, refreshKey = 0, onClose, onToggleStatus }: Props) {
+export default function PlannerDetails({ userId, refreshKey = 0, onClose, onToggleStatus, onDecided }: Props) {
   const [planner, setPlanner] = useState<PlannerDetail | null>(null);
   const [error, setError] = useState(false);
+  const [deciding, setDeciding] = useState<"APPROVED" | "SUSPENDED" | null>(null);
+  const [reload, setReload] = useState(0);
+
+  // approve the planner, or reject them (works before they've filled in their planner profile too)
+  const decide = async (status: "APPROVED" | "SUSPENDED") => {
+    setDeciding(status);
+    try {
+      await AdminService.updateEventPlannerStatus(userId, status);
+      toast.success(status === "APPROVED" ? "Planner approved" : "Planner rejected");
+      setReload((n) => n + 1);
+      onDecided?.();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Couldn't update this planner. Try again.");
+    } finally {
+      setDeciding(null);
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -81,7 +101,7 @@ export default function PlannerDetails({ userId, refreshKey = 0, onClose, onTogg
     return () => {
       live = false;
     };
-  }, [userId, refreshKey]);
+  }, [userId, refreshKey, reload]);
 
   const p = planner?.profile;
   const suspended = planner?.status === 0;
@@ -109,13 +129,36 @@ export default function PlannerDetails({ userId, refreshKey = 0, onClose, onTogg
                   Joined {date(planner.created_at)} · {planner.id_verified ? "ID verified" : "ID not verified"}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onToggleStatus(planner)}
-                className={`self-start px-4 py-2 rounded-full text-sm font-semibold ${suspended ? "bg-primary text-primary-foreground" : "border border-red-300 text-red-600"}`}
-              >
-                {suspended ? "Reactivate" : "Suspend"}
-              </button>
+              <div className="flex flex-wrap gap-2 self-start">
+                {!suspended && planner.planner_status !== "approved" && (
+                  <button
+                    type="button"
+                    onClick={() => decide("APPROVED")}
+                    disabled={!!deciding}
+                    className="px-4 py-2 rounded-full text-sm font-semibold bg-primary text-primary-foreground disabled:opacity-60 inline-flex items-center gap-2"
+                  >
+                    {deciding === "APPROVED" && <Loader2 className="w-4 h-4 animate-spin" />}Approve
+                  </button>
+                )}
+                {!suspended && planner.planner_status !== "rejected" && (
+                  <button
+                    type="button"
+                    onClick={() => decide("SUSPENDED")}
+                    disabled={!!deciding}
+                    className="px-4 py-2 rounded-full text-sm font-semibold border border-borderColor text-blackColor disabled:opacity-60 inline-flex items-center gap-2"
+                  >
+                    {deciding === "SUSPENDED" && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {planner.planner_status === "approved" ? "Revoke approval" : "Reject"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onToggleStatus(planner)}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold ${suspended ? "bg-primary text-primary-foreground" : "border border-red-300 text-red-600"}`}
+                >
+                  {suspended ? "Reactivate" : "Suspend"}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

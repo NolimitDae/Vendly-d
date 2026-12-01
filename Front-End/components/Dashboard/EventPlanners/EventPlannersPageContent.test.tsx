@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import EventPlannersPageContent from "./EventPlannersPageContent";
 
 jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock("@/service/admin/admin.service", () => ({ AdminService: { getPlanners: jest.fn(), getPlanner: jest.fn() } }));
+jest.mock("@/service/admin/admin.service", () => ({ AdminService: { getPlanners: jest.fn(), getPlanner: jest.fn(), updateEventPlannerStatus: jest.fn() } }));
 jest.mock("@/service/admin/money.service", () => ({ MoneyService: { setUserStatus: jest.fn() } }));
 jest.mock("@/lib/openFile", () => ({ openFile: jest.fn() }));
 import { openFile } from "@/lib/openFile";
@@ -131,5 +131,25 @@ describe("EventPlannersPageContent", () => {
     expect(within(panel).getByText(/DJ set with Dee Sounds/)).toBeInTheDocument();
     expect(within(panel).getByText("Licence approved")).toBeInTheDocument();
     expect(within(panel).getByText("Planning: 2")).toBeInTheDocument();
+  });
+
+  it("approves a pending planner from their details, even without a planner profile", async () => {
+    const user = userEvent.setup();
+    (AdminService.getPlanner as jest.Mock).mockResolvedValue({ data: { success: true, data: { ...detail, id: "p2", planner_status: "pending", profile: null, history: [] } } });
+    (AdminService.updateEventPlannerStatus as jest.Mock).mockResolvedValue({ data: { success: true } });
+    render(<EventPlannersPageContent />);
+    await user.click(await screen.findByRole("button", { name: "View Soon Events" }));
+    const panel = await screen.findByRole("dialog", { name: "Planner details" });
+    await user.click(await within(panel).findByRole("button", { name: "Approve" }));
+    expect(AdminService.updateEventPlannerStatus).toHaveBeenCalledWith("p2", "APPROVED");
+  });
+
+  it("offers no Approve for a planner who is already approved", async () => {
+    const user = userEvent.setup();
+    render(<EventPlannersPageContent />);
+    await user.click(await screen.findByRole("button", { name: "View Bright Days" }));
+    const panel = await screen.findByRole("dialog", { name: "Planner details" });
+    expect(await within(panel).findByRole("button", { name: "Revoke approval" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
   });
 });

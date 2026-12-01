@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -135,17 +136,28 @@ export class EventPlannerService {
     userId: string,
     status: ADMIN_APPROVE_STATUS,
   ) {
+    if (status !== ADMIN_APPROVE_STATUS.APPROVED && status !== ADMIN_APPROVE_STATUS.SUSPENDED) {
+      throw new BadRequestException('Choose APPROVED or SUSPENDED.');
+    }
     const profile = await this.prisma.eventPlannerProfile.findUnique({
       where: { user_id: userId },
     });
-    if (!profile) throw new NotFoundException('Event planner profile not found');
+    const data = {
+      license_status: status,
+      approved_at: status === ADMIN_APPROVE_STATUS.APPROVED ? new Date() : null,
+    };
+    if (!profile) {
+      // an admin can decide on a planner who hasn't filled in their planner profile yet: it's made for them
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { type: true, roles: true, deleted_at: true } });
+      const isPlanner = !!user && !user.deleted_at && (user.type === 'EVENT_PLANNER' || (user.roles ?? []).includes('EVENT_PLANNER'));
+      if (!isPlanner) throw new NotFoundException('Event planner not found');
+      const created = await this.prisma.eventPlannerProfile.create({ data: { user_id: userId, ...data } });
+      return { success: true, data: created };
+    }
 
     const updated = await this.prisma.eventPlannerProfile.update({
       where: { user_id: userId },
-      data: {
-        license_status: status,
-        approved_at: status === ADMIN_APPROVE_STATUS.APPROVED ? new Date() : null,
-      },
+      data,
     });
 
     return { success: true, data: updated };

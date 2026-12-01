@@ -44,6 +44,7 @@ const mockPrisma = {
     findMany: jest.fn(),
     count: jest.fn(),
     update: jest.fn(),
+    create: jest.fn(),
   },
   user: { findUnique: jest.fn().mockResolvedValue({ deleted_at: null, status: 1 }) },
 };
@@ -251,10 +252,30 @@ describe('EventPlannerService', () => {
 
     it('should throw NotFoundException for unknown user', async () => {
       mockPrisma.eventPlannerProfile.findUnique.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
 
       await expect(
         service.updateApprovalStatus('no-user', ADMIN_APPROVE_STATUS.APPROVED),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('approves a planner who has no planner profile yet, making one', async () => {
+      mockPrisma.eventPlannerProfile.findUnique.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ type: 'EVENT_PLANNER', roles: [], deleted_at: null });
+      mockPrisma.eventPlannerProfile.create.mockResolvedValue({ user_id: 'p1', license_status: ADMIN_APPROVE_STATUS.APPROVED });
+
+      const result = await service.updateApprovalStatus('p1', ADMIN_APPROVE_STATUS.APPROVED);
+      expect(result.success).toBe(true);
+      expect(mockPrisma.eventPlannerProfile.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ user_id: 'p1', license_status: ADMIN_APPROVE_STATUS.APPROVED, approved_at: expect.any(Date) }),
+      });
+    });
+
+    it('refuses an account that isn\'t a planner, and any other status', async () => {
+      mockPrisma.eventPlannerProfile.findUnique.mockResolvedValue(null);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ type: 'CUSTOMER', roles: [], deleted_at: null });
+      await expect(service.updateApprovalStatus('c1', ADMIN_APPROVE_STATUS.APPROVED)).rejects.toThrow(NotFoundException);
+      await expect(service.updateApprovalStatus('p1', 'PENDING' as any)).rejects.toThrow('Choose APPROVED or SUSPENDED.');
     });
   });
 });

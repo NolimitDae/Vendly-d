@@ -160,6 +160,7 @@ const EventPlannersPageContent = () => {
           userId={viewing}
           refreshKey={detailKey}
           onClose={() => setViewing(null)}
+          onDecided={load}
           onToggleStatus={(p) => setConfirming({ id: p.id, name: p.profile?.business_name || p.name || p.email || "this planner", status: p.status })}
         />
       )}
