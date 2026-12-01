@@ -3,16 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import dayjs from "dayjs";
-import { AlertTriangle, Ban, CheckCircle2, Loader2, PlayCircle } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Loader2, PlayCircle, Undo2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { EventsService } from "@/service/events/events.service";
 import { cn } from "@/lib/utils";
 
-export type EventAction = "IN_PROGRESS" | "COMPLETED" | "CANCEL";
+export type EventAction = "IN_PROGRESS" | "PLANNING" | "COMPLETED" | "CANCEL";
 
 /**
  * What the planner can do next. Mirrors the transitions the API allows
- * (PLANNING/CONFIRMED -> IN_PROGRESS -> COMPLETED, cancel any time before completion).
+ * (PLANNING/CONFIRMED -> IN_PROGRESS -> COMPLETED, back to planning from in progress, cancel any time
+ * before completion).
  */
 export function eventActionsFor(status: string): EventAction[] {
   switch (status) {
@@ -20,7 +21,7 @@ export function eventActionsFor(status: string): EventAction[] {
     case "CONFIRMED":
       return ["IN_PROGRESS", "CANCEL"];
     case "IN_PROGRESS":
-      return ["COMPLETED", "CANCEL"];
+      return ["COMPLETED", "PLANNING", "CANCEL"];
     default:
       return [];
   }
@@ -58,12 +59,12 @@ export default function EventStatusActions({
   const [confirming, setConfirming] = useState<Confirming>(null);
   const actions = eventActionsFor(status);
 
-  const setStatus = async (next: "IN_PROGRESS" | "COMPLETED") => {
+  const setStatus = async (next: "IN_PROGRESS" | "PLANNING" | "COMPLETED") => {
     setBusy(next);
     try {
       const res = await EventsService.update(eventId, { status: next });
       if (res.data?.success) {
-        toast.success(next === "COMPLETED" ? "Event marked completed" : "Event marked in progress");
+        toast.success(next === "COMPLETED" ? "Event marked completed" : next === "PLANNING" ? "Event moved back to planning" : "Event marked in progress");
         onUpdated(res.data.data);
       } else {
         toast.error(res.data?.message || "Could not update the event");
@@ -108,6 +109,17 @@ export default function EventStatusActions({
         >
           {busy === "IN_PROGRESS" ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
           Mark in progress
+        </button>
+      )}
+      {actions.includes("PLANNING") && (
+        <button
+          type="button"
+          onClick={() => setStatus("PLANNING")}
+          disabled={busy !== null}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition disabled:opacity-60"
+        >
+          {busy === "PLANNING" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Undo2 className="w-4 h-4" />}
+          Back to planning
         </button>
       )}
       {actions.includes("COMPLETED") && (

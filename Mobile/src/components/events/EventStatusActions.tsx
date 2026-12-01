@@ -7,12 +7,12 @@ import { DARK, FONTS } from '../../constants/colors';
 import { EventsService, type EventBooking, type EventStatus } from '../../services/events.service';
 import { apiMessage } from '../../screens/auth/SignIn';
 
-type Action = 'IN_PROGRESS' | 'COMPLETED' | 'CANCEL';
+type Action = 'IN_PROGRESS' | 'PLANNING' | 'COMPLETED' | 'CANCEL';
 
-/** Mirrors the API's allowed moves: PLANNING/CONFIRMED -> IN_PROGRESS -> COMPLETED, cancel before completion. */
+/** Mirrors the API's allowed moves: PLANNING/CONFIRMED -> IN_PROGRESS -> COMPLETED, back to planning from in progress, cancel before completion. */
 export function eventActionsFor(status: EventStatus): Action[] {
   if (status === 'PLANNING' || status === 'CONFIRMED') return ['IN_PROGRESS', 'CANCEL'];
-  if (status === 'IN_PROGRESS') return ['COMPLETED', 'CANCEL'];
+  if (status === 'IN_PROGRESS') return ['COMPLETED', 'PLANNING', 'CANCEL'];
   return [];
 }
 
@@ -71,6 +71,11 @@ export default function EventStatusActions({
       <Text style={s.title}>Event status</Text>
       {actions.includes('IN_PROGRESS') && (
         <GradientButton title="Mark in progress" onPress={() => run('IN_PROGRESS')} loading={busy === 'IN_PROGRESS'} disabled={busy !== null && busy !== 'IN_PROGRESS'} />
+      )}
+      {actions.includes('PLANNING') && (
+        <Pressable style={s.back} onPress={() => run('PLANNING')} disabled={busy !== null} accessibilityRole="button">
+          {busy === 'PLANNING' ? <ActivityIndicator color="#fff" /> : <Text style={s.backText}>Back to planning</Text>}
+        </Pressable>
       )}
       {actions.includes('COMPLETED') && (
         <GradientButton title="Mark completed" onPress={confirmComplete} loading={busy === 'COMPLETED'} disabled={busy !== null && busy !== 'COMPLETED'} />
@@ -201,4 +206,6 @@ const s = StyleSheet.create({
   bookingText: { flex: 1, color: '#fff', fontSize: 15, fontFamily: FONTS.medium },
   countBadge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: '#fcd34d', alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#1f2937', fontSize: 12, fontFamily: FONTS.bold },
+  back: { height: 48, borderRadius: 24, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
+  backText: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
 });

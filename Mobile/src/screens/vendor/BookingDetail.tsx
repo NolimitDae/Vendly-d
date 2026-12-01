@@ -110,6 +110,8 @@ export default function VendorBookingDetail() {
   const cancelBooking = () => setCancelling(true);
   // day-of steps: the customer sees each one on their tracker (they don't change the booking's status or money)
   const takeStep = (step: 'en-route' | 'arrived' | 'check-in', fail: string) => run(() => BookingService.trackerStep(bookingId, step), fail);
+  // a step tapped too early or by mistake: started -> not started, then the arrival, then "on my way"
+  const undoStep = () => run(() => BookingService.undoStep(bookingId), 'Could not undo');
   const complete = () => Alert.alert('Mark as completed?', 'Upload proof photos first so the customer can confirm the work.', [
     { text: 'Not yet', style: 'cancel' },
     { text: 'Complete', onPress: () => run(() => BookingService.completeBooking(bookingId), 'Could not complete') },
@@ -507,6 +509,13 @@ export default function VendorBookingDetail() {
           {st === 'IN_PROGRESS' && nextStep && <GradientButton title={nextStep.title} onPress={() => takeStep(nextStep.step, nextStep.fail)} loading={busy} />}
           {st === 'IN_PROGRESS' && !nextStep && (!booking.is_rental || booking.rental_return) && <GradientButton title="Mark as completed" onPress={complete} loading={busy} />}
           {st === 'IN_PROGRESS' && booking.is_rental && !booking.rental_return && <Text style={s.footerHint}>Check the items back in above, then complete the rental</Text>}
+          {!booking.is_rental && (st === 'IN_PROGRESS' || (st === 'CONFIRMED' && (booking.en_route_at || booking.arrived_at || booking.checked_in_at))) && (
+            <Pressable onPress={undoStep} disabled={busy} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+              <Text style={s.undo}>
+                {st === 'IN_PROGRESS' ? 'Undo start' : `Undo ${booking.checked_in_at ? 'customer arrived' : booking.arrived_at ? 'arrived' : 'on my way'}`}
+              </Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>
@@ -558,6 +567,7 @@ const s = StyleSheet.create({
   outlineText: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 8, gap: 10 },
+  undo: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.semibold, textDecorationLine: 'underline' },
   footerHint: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.medium, textAlign: 'center', backgroundColor: DARK.card, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 8 },
   decline: { height: 56, borderRadius: 100, borderWidth: 1, borderColor: DARK.border, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   declineText: { color: DARK.accent, fontSize: 16, fontFamily: FONTS.medium },

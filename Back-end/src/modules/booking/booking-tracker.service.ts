@@ -63,4 +63,47 @@ export class BookingTrackerService {
     }
     return this.bookings.getBooking(bookingId, vendorId);
   }
+
+  /**
+   * Takes back the vendor's last day-of step, for a tap made too early or by mistake: a started booking
+   * goes back to accepted (not started); otherwise the arrival, then "on my way", is cleared. Nothing
+   * about the money changes (starting doesn't move any). A started rental is left as it is: its items
+   * were handed over. The customer is told when a start is taken back.
+   */
+  async undo(bookingId: string, vendorId: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true, vendor_id: true, customer_id: true, status: true, en_route_at: true, arrived_at: true, checked_in_at: true,
+        listing: { select: { title: true } },
+        rental_reservations: { select: { id: true } },
+        vendor: { select: { name: true } },
+      },
+    });
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (booking.vendor_id !== vendorId) throw new ForbiddenException('Access denied');
+
+    if (booking.status === BookingStatus.IN_PROGRESS) {
+      if (booking.rental_reservations.length) throw new BadRequestException('A started rental can’t be undone: its items were handed over.');
+      // only from IN_PROGRESS: a completion or cancellation in the meantime wins
+      const moved = await this.prisma.booking.updateMany({
+        where: { id: bookingId, status: BookingStatus.IN_PROGRESS },
+        data: { status: BookingStatus.CONFIRMED, started_at: null },
+      });
+      if (moved.count !== 1) throw new BadRequestException('This booking changed in the meantime. Refresh and try again.');
+      const title = booking.listing?.title ?? 'your booking';
+      void this.pushService.sendToUser(
+        booking.customer_id,
+        { title: 'Booking not started yet', body: `${booking.vendor?.name ?? 'Your vendor'} marked ${title} as not started yet.`, data: { type: 'booking', bookingId } },
+        'booking_updates',
+      );
+      return this.bookings.getBooking(bookingId, vendorId);
+    }
+
+    if (booking.status !== BookingStatus.CONFIRMED) throw new BadRequestException('Only an accepted or started booking can be undone.');
+    const field = booking.checked_in_at ? 'checked_in_at' : booking.arrived_at ? 'arrived_at' : booking.en_route_at ? 'en_route_at' : null;
+    if (!field) throw new BadRequestException('There’s nothing to undo yet.');
+    await this.prisma.booking.updateMany({ where: { id: bookingId, status: BookingStatus.CONFIRMED }, data: { [field]: null } });
+    return this.bookings.getBooking(bookingId, vendorId);
+  }
 }

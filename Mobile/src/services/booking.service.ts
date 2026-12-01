@@ -202,6 +202,9 @@ export const BookingService = {
   trackerStep: (id: string, step: 'en-route' | 'arrived' | 'check-in') =>
     api.post<{ success: boolean; data: Booking }>(`/bookings/${id}/${step}`),
 
+  /** takes back the last day-of step: started -> not started, then the arrival, then "on my way" */
+  undoStep: (id: string) => api.post<{ success: boolean; data: Booking }>(`/bookings/${id}/undo-step`),
+
   cancelBooking: (id: string) =>
     api.patch<{ success: boolean; data: Booking }>(`/bookings/${id}/cancel`),
 

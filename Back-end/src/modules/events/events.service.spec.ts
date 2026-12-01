@@ -93,7 +93,6 @@ describe('EventsService.update (status changes and edits)', () => {
     ['CANCELLED', 'PLANNING'],
     ['CANCELLED', 'IN_PROGRESS'],
     ['PLANNING', 'COMPLETED'],
-    ['IN_PROGRESS', 'PLANNING'],
   ])('refuses %s -> %s', async (from, to) => {
     prisma.event.findUnique.mockResolvedValue(owned(from));
 
@@ -101,6 +100,12 @@ describe('EventsService.update (status changes and edits)', () => {
       BadRequestException,
     );
     expect(prisma.event.update).not.toHaveBeenCalled();
+  });
+
+  it('takes an event marked in progress by mistake back to planning', async () => {
+    prisma.event.findUnique.mockResolvedValue(owned('IN_PROGRESS'));
+    await service.update('evt-1', 'planner-1', { status: 'PLANNING' } as any);
+    expect(prisma.event.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: 'PLANNING' }) }));
   });
 
   it('refuses any edit to a cancelled event', async () => {

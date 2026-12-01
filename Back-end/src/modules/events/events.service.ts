@@ -119,7 +119,8 @@ export class EventsService {
       const valid: Partial<Record<EventStatus, EventStatus[]>> = {
         [EventStatus.PLANNING]: [EventStatus.CONFIRMED, EventStatus.IN_PROGRESS, EventStatus.CANCELLED],
         [EventStatus.CONFIRMED]: [EventStatus.IN_PROGRESS, EventStatus.CANCELLED],
-        [EventStatus.IN_PROGRESS]: [EventStatus.COMPLETED, EventStatus.CANCELLED],
+        // marked in progress too early or by mistake: back to planning
+        [EventStatus.IN_PROGRESS]: [EventStatus.COMPLETED, EventStatus.CANCELLED, EventStatus.PLANNING, EventStatus.CONFIRMED],
       };
       const allowed = valid[event.status] ?? [];
       if (!allowed.includes(dto.status!)) {

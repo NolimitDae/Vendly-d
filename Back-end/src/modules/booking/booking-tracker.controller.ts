@@ -33,4 +33,11 @@ export class BookingTrackerController {
   checkIn(@GetUser() user: any, @Param('id') id: string) {
     return this.tracker.step(id, user.id, 'check_in');
   }
+
+  @ApiOperation({ summary: 'Vendor: undo the last day-of step (started, arrived / customer arrived, on my way)' })
+  @Post(':id/undo-step')
+  @Throttle({ short: { limit: 2, ttl: 1000 } })
+  undo(@GetUser() user: any, @Param('id') id: string) {
+    return this.tracker.undo(id, user.id);
+  }
 }

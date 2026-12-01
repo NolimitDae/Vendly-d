@@ -96,6 +96,17 @@ export default function VendorDayPanel({
           </button>
         )}
       </div>
+      {/* a step tapped too early or by mistake can be taken back */}
+      {(booking.status === "IN_PROGRESS" || booking.en_route_at || booking.arrived_at || booking.checked_in_at) && (
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => act("undo", () => BookingService.undoStep(booking.id), booking.status === "IN_PROGRESS" ? "Back to not started" : "Step undone")}
+          className="text-sm font-medium text-gray-500 underline underline-offset-2 hover:text-gray-700 disabled:opacity-60 dark:text-gray-400"
+        >
+          {busy === "undo" ? "Undoing…" : booking.status === "IN_PROGRESS" ? "Undo start" : `Undo ${booking.checked_in_at ? "customer arrived" : booking.arrived_at ? "arrived" : "on my way"}`}
+        </button>
+      )}
       {booking.status === "IN_PROGRESS" && next && (
         <p className="text-xs text-gray-500 dark:text-gray-400">Tap {next.label} first, then mark the booking completed.</p>
       )}

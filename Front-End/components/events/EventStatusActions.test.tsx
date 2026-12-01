@@ -34,7 +34,7 @@ describe("eventActionsFor / canEditEvent", () => {
   it("offers only the moves the API allows", () => {
     expect(eventActionsFor("PLANNING")).toEqual(["IN_PROGRESS", "CANCEL"]);
     expect(eventActionsFor("CONFIRMED")).toEqual(["IN_PROGRESS", "CANCEL"]);
-    expect(eventActionsFor("IN_PROGRESS")).toEqual(["COMPLETED", "CANCEL"]);
+    expect(eventActionsFor("IN_PROGRESS")).toEqual(["COMPLETED", "PLANNING", "CANCEL"]);
     expect(eventActionsFor("COMPLETED")).toEqual([]);
     expect(eventActionsFor("CANCELLED")).toEqual([]);
   });

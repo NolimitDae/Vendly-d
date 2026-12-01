@@ -253,3 +253,35 @@ describe('geocoding a booking request', () => {
     expect(geocoder.booking).not.toHaveBeenCalled();
   });
 });
+
+describe('BookingTrackerService.undo', () => {
+  const setup = (booking: any, moved = 1) => {
+    const prisma: any = {
+      booking: { findUnique: jest.fn().mockResolvedValue(booking), updateMany: jest.fn().mockResolvedValue({ count: moved }) },
+    };
+    const push = { sendToUser: jest.fn().mockResolvedValue(undefined) };
+    const bookings = { getBooking: jest.fn().mockResolvedValue({ success: true }) };
+    return { prisma, push, svc: new BookingTrackerService(prisma, push as any, bookings as unknown as BookingService) };
+  };
+  const base = { id: 'b1', vendor_id: 'v1', customer_id: 'c1', en_route_at: null, arrived_at: null, checked_in_at: null, listing: { title: 'DJ set' }, rental_reservations: [], vendor: { name: 'Dee' } };
+
+  it('takes a started booking back to accepted and tells the customer', async () => {
+    const { prisma, push, svc } = setup({ ...base, status: BookingStatus.IN_PROGRESS, arrived_at: new Date() });
+    await svc.undo('b1', 'v1');
+    expect(prisma.booking.updateMany).toHaveBeenCalledWith({ where: { id: 'b1', status: BookingStatus.IN_PROGRESS }, data: { status: BookingStatus.CONFIRMED, started_at: null } });
+    expect(push.sendToUser).toHaveBeenCalledWith('c1', expect.objectContaining({ title: 'Booking not started yet' }), 'booking_updates');
+  });
+
+  it('clears the arrival, then on my way, for an accepted booking', async () => {
+    const { prisma, svc } = setup({ ...base, status: BookingStatus.CONFIRMED, en_route_at: new Date(), arrived_at: new Date() });
+    await svc.undo('b1', 'v1');
+    expect(prisma.booking.updateMany).toHaveBeenCalledWith({ where: { id: 'b1', status: BookingStatus.CONFIRMED }, data: { arrived_at: null } });
+  });
+
+  it('refuses another vendor, a started rental and a booking with nothing to undo', async () => {
+    await expect(setup({ ...base, status: BookingStatus.IN_PROGRESS }).svc.undo('b1', 'v2')).rejects.toThrow('Access denied');
+    await expect(setup({ ...base, status: BookingStatus.IN_PROGRESS, rental_reservations: [{ id: 'r' }] }).svc.undo('b1', 'v1')).rejects.toThrow(/rental/);
+    await expect(setup({ ...base, status: BookingStatus.CONFIRMED }).svc.undo('b1', 'v1')).rejects.toThrow(/nothing to undo/);
+    await expect(setup({ ...base, status: BookingStatus.COMPLETED }).svc.undo('b1', 'v1')).rejects.toThrow(/accepted or started/);
+  });
+});

@@ -57,6 +57,9 @@ export const BookingService = {
   trackerStep: async (id: string, step: "en-route" | "arrived" | "check-in") =>
     Fetch.post(`/bookings/${id}/${step}`, {}, authHeaders()),
 
+  /** takes back the last day-of step: started -> not started, then the arrival, then "on my way" */
+  undoStep: async (id: string) => Fetch.post(`/bookings/${id}/undo-step`, {}, authHeaders()),
+
   /** `reason_code`: one of the reasons the cancel preview lists; `note` is optional and the other side sees it. */
   cancel: async (id: string, body: { reason_code?: string; note?: string } = {}) =>
     Fetch.patch(`/bookings/${id}/cancel`, body, authHeaders()),
