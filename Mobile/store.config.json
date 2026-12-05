@@ -27,7 +27,14 @@
         "promoText": "Find, book and pay trusted event vendors in one place. Your payment is held safely until the job is done, and every booking comes with a signed contract.",
         "marketingUrl": "https://vendlymarketplace.com",
         "supportUrl": "https://vendlymarketplace.com/contact-us",
-        "privacyPolicyUrl": "https://vendlymarketplace.com/privacy"
+        "privacyPolicyUrl": "https://vendlymarketplace.com/privacy",
+        "screenshots": {
+          "APP_IPAD_PRO_3GEN_129": [
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/1-home.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/2-planner-event.png",
+            "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/3-vendor-dashboard.png"
+          ]
+        }
       }
     },
     "categories": [
