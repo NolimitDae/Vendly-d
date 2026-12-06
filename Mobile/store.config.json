@@ -33,6 +33,14 @@
             "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/1-home.png",
             "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/2-planner-event.png",
             "store/apple/screenshot/en-US/APP_IPAD_PRO_3GEN_129/3-vendor-dashboard.png"
+          ],
+          "APP_IPHONE_67": [
+            "store/apple/screenshot/en-US/APP_IPHONE_67/1-home.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/2-service.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/3-find-vendors.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/4-switch-role.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/5-vendor-dashboard.png",
+            "store/apple/screenshot/en-US/APP_IPHONE_67/6-bookings.png"
           ]
         }
       }
