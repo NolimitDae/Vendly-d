@@ -524,14 +524,13 @@ function TaskRow({ task, toggling, onToggle, disabled }: { task: EventTask; togg
       accessibilityRole="checkbox"
       accessibilityState={{ checked: task.completed, disabled: !!disabled }}
     >
-      <View style={s.taskCheckbox}>
+      {/* one ring: empty to do, filled with a tick when done */}
+      <View style={[s.taskCheckbox, task.completed && !toggling && s.taskCheckboxDone]}>
         {toggling ? (
           <ActivityIndicator size="small" color={DARK.accent} />
         ) : task.completed ? (
-          <Ionicons name="checkmark-circle" size={22} color={DARK.accent} />
-        ) : (
-          <Ionicons name="ellipse-outline" size={22} color={DARK.muted} />
-        )}
+          <Ionicons name="checkmark" size={16} color="#fff" />
+        ) : null}
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[s.taskTitle, task.completed && s.taskTitleDone]}>{task.title}</Text>
@@ -629,6 +628,7 @@ const s = StyleSheet.create({
   taskCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: DARK.card, marginBottom: 8 },
   taskCardDone: { opacity: 0.6 },
   taskCheckbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: DARK.accent, alignItems: 'center', justifyContent: 'center' },
+  taskCheckboxDone: { backgroundColor: DARK.accent, borderColor: DARK.accent },
   taskTitle: { flex: 1, color: '#fff', fontSize: 15, fontFamily: FONTS.medium },
   taskTitleDone: { textDecorationLine: 'line-through', color: DARK.muted },
   taskDue: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.regular },
