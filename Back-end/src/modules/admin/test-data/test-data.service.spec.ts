@@ -28,12 +28,35 @@ function setup() {
     rentals: [] as any[],
     bookings: [] as any[],
     flags: [] as any[],
+    events: [] as any[],
   };
   let seq = 0;
   const prisma: any = {
     serviceCategory: { findMany: jest.fn(async () => CATEGORIES) },
     featureFlag: { findUnique: jest.fn(async ({ where }: any) => db.flags.find((f) => f.key === where.key) ?? null) },
-    vendorProfile: { findUnique: jest.fn(async () => null), updateMany: jest.fn(async () => ({ count: 0 })) },
+    vendorProfile: {
+      findUnique: jest.fn(async () => null),
+      updateMany: jest.fn(async () => ({ count: 0 })),
+      upsert: jest.fn(async ({ where, create, update }: any) => {
+        const u = db.users.find((x) => x.id === where.user_id);
+        u.vendorProfile = u.vendorProfile ? { ...u.vendorProfile, ...update } : create;
+        return u.vendorProfile;
+      }),
+    },
+    eventPlannerProfile: {
+      upsert: jest.fn(async ({ where, create, update }: any) => {
+        const u = db.users.find((x) => x.id === where.user_id);
+        u.eventPlannerProfile = u.eventPlannerProfile ? { ...u.eventPlannerProfile, ...update } : create;
+        return u.eventPlannerProfile;
+      }),
+    },
+    event: {
+      count: jest.fn(async ({ where }: any) => (db.events ?? []).filter((e: any) => e.event_planner_id === where.event_planner_id).length),
+      create: jest.fn(async ({ data }: any) => {
+        db.events = [...(db.events ?? []), data];
+        return data;
+      }),
+    },
     user: {
       findMany: jest.fn(async ({ where }: any) =>
         db.users
@@ -41,7 +64,7 @@ function setup() {
           .map((u) => ({ ...u, vendorProfile: u.vendorProfile, _count: { vendorListings: db.listings.filter((l) => l.vendor_id === u.id && !l.deleted_at).length } })),
       ),
       create: jest.fn(async ({ data }: any) => {
-        const u = { id: `u${++seq}`, ...data, vendorProfile: data.vendorProfile.create };
+        const u = { id: `u${++seq}`, ...data, vendorProfile: data.vendorProfile?.create };
         db.users.push(u);
         return { id: u.id };
       }),
@@ -297,17 +320,33 @@ describe('test data helpers', () => {
   });
 
   describe('App Review login', () => {
-    it('is a verified test customer who can switch to a vendor profile, with a new password each time', async () => {
+    it('is a verified test customer who can switch to a vendor or an approved planner, with a new password each time', async () => {
       const { service, db } = setup();
       const first = (await service.reviewAccount()).data;
       expect(first.email).toBe(REVIEW_EMAIL);
       const u = db.users.find((x) => x.email === REVIEW_EMAIL);
-      expect(u).toMatchObject({ type: 'CUSTOMER', roles: ['CUSTOMER', 'VENDOR'], is_test: true, email_verified_at: expect.any(Date) });
+      expect(u).toMatchObject({ type: 'CUSTOMER', roles: ['CUSTOMER', 'VENDOR', 'EVENT_PLANNER'], is_test: true, email_verified_at: expect.any(Date) });
+      expect(u.vendorProfile).toMatchObject({ license_status: 'APPROVED' });
+      expect(u.eventPlannerProfile).toMatchObject({ license_status: 'APPROVED' });
+      // a sample event to look at as the planner, made once
+      expect((db as any).events).toHaveLength(1);
+      expect((db as any).events[0]).toMatchObject({ event_planner_id: u.id, name: 'Sample Wedding (Test)', type: 'WEDDING' });
       expect(await bcrypt.compare(first.password, u.password)).toBe(true);
       const second = (await service.reviewAccount()).data;
       expect(second.password).not.toBe(first.password);
       expect(db.users.filter((x) => x.email === REVIEW_EMAIL)).toHaveLength(1);
       expect(await bcrypt.compare(second.password, u.password)).toBe(true);
+      expect((db as any).events).toHaveLength(1);
+    });
+
+    it('gives an older review login (customer and vendor only) the planner side too', async () => {
+      const { service, db } = setup();
+      db.users.push({ id: 'old', email: REVIEW_EMAIL, is_test: true, roles: ['CUSTOMER', 'VENDOR'], onboarding_seen: { CUSTOMER: {} }, vendorProfile: { license_status: 'APPROVED' } });
+      await service.reviewAccount();
+      const u = db.users.find((x) => x.id === 'old');
+      expect(u.roles).toEqual(['CUSTOMER', 'VENDOR', 'EVENT_PLANNER']);
+      expect(u.onboarding_seen).toMatchObject({ CUSTOMER: {}, EVENT_PLANNER: expect.any(Object) });
+      expect(u.eventPlannerProfile).toMatchObject({ license_status: 'APPROVED' });
     });
 
     it('keeps its password when the test vendors get a new one, and is never removed with them', async () => {

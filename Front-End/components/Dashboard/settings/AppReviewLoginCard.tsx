@@ -42,7 +42,7 @@ export default function AppReviewLoginCard() {
           <Smartphone className="w-5 h-5 text-primary" /> App Review login
         </h3>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-          The sign-in for Apple&apos;s reviewer: a test customer that can switch to a vendor profile. Paste it into App Store Connect under App Review
+          The sign-in for Apple&apos;s reviewer: a test customer that can switch to a vendor or an approved event planner with a sample event. Paste it into App Store Connect under App Review
           Information. Pressing again gives it a new password.
         </p>
       </div>

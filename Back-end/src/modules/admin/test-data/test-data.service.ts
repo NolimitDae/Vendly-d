@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { BookingStatus, ListingStatus, RentalItemStatus, UserType, VendorContractStatus } from 'prisma/generated/client';
+import { BookingStatus, ListingStatus, Prisma, RentalItemStatus, UserType, VendorContractStatus } from 'prisma/generated/client';
 import appConfig from 'src/config/app.config';
 import { withJobLock } from 'src/common/helper/job-lock';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -99,29 +99,68 @@ export class TestDataService {
     const password = generatePassword();
     const hash = await bcrypt.hash(password, appConfig().security.salt);
     const now = new Date();
-    const existing = await this.prisma.user.findFirst({ where: { email: REVIEW_EMAIL, deleted_at: null }, select: { id: true, is_test: true } });
+    const seen = { intro: now.toISOString(), complete: now.toISOString() };
+    const roles = [UserType.CUSTOMER, UserType.VENDOR, UserType.EVENT_PLANNER];
+    const existing = await this.prisma.user.findFirst({ where: { email: REVIEW_EMAIL, deleted_at: null }, select: { id: true, is_test: true, roles: true, onboarding_seen: true } });
     if (existing && !existing.is_test) throw new BadRequestException(`A real account already uses ${REVIEW_EMAIL}.`);
+    let userId: string;
     if (existing) {
-      await this.prisma.user.update({ where: { id: existing.id }, data: { password: hash, email_verified_at: now } });
+      // older review logins get the planner role too (one that already had it keeps everything as it is)
+      const seenBefore = (existing.onboarding_seen ?? {}) as Record<string, Prisma.InputJsonValue>;
+      await this.prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          password: hash,
+          email_verified_at: now,
+          roles: [...new Set([...(existing.roles ?? []), ...roles])],
+          onboarding_seen: { ...seenBefore, EVENT_PLANNER: seenBefore.EVENT_PLANNER ?? seen },
+        },
+      });
+      userId = existing.id;
     } else {
-      await this.prisma.user.create({
+      const created = await this.prisma.user.create({
         data: {
           email: REVIEW_EMAIL,
           name: 'App Review',
           first_name: 'App',
           last_name: 'Review',
           type: UserType.CUSTOMER,
-          roles: [UserType.CUSTOMER, UserType.VENDOR],
+          roles,
           password: hash,
           is_test: true,
           email_verified_at: now,
           terms_accepted_at: now,
-          onboarding_seen: { CUSTOMER: { intro: now.toISOString(), complete: now.toISOString() }, VENDOR: { intro: now.toISOString(), complete: now.toISOString() } },
-          vendorProfile: {
-            create: { business_name: 'App Review Studio (Test)', about_me: 'A test vendor profile for App Store review.', license_status: 'APPROVED', approved_at: now },
-          },
+          onboarding_seen: { CUSTOMER: seen, VENDOR: seen, EVENT_PLANNER: seen },
         },
         select: { id: true },
+      });
+      userId = created.id;
+    }
+    // every side the reviewer can switch to is ready: an approved vendor profile, and an approved planner
+    // profile with a sample event (events are private, so nobody else sees it)
+    await this.prisma.vendorProfile.upsert({
+      where: { user_id: userId },
+      create: { user_id: userId, business_name: 'App Review Studio (Test)', about_me: 'A test vendor profile for App Store review.', license_status: 'APPROVED', approved_at: now },
+      update: {},
+    });
+    await this.prisma.eventPlannerProfile.upsert({
+      where: { user_id: userId },
+      create: { user_id: userId, business_name: 'App Review Events (Test)', bio: 'A test planner profile for App Store review.', event_types: ['WEDDING'], license_status: 'APPROVED', approved_at: now },
+      update: { license_status: 'APPROVED', approved_at: now },
+    });
+    if (!(await this.prisma.event.count({ where: { event_planner_id: userId } }))) {
+      await this.prisma.event.create({
+        data: {
+          event_planner_id: userId,
+          name: 'Sample Wedding (Test)',
+          type: 'WEDDING',
+          date: new Date(now.getTime() + 60 * 24 * 3600 * 1000),
+          venue: 'Smyrna, DE',
+          guest_count: 120,
+          total_budget: 15000,
+          notes: 'A sample event for App Store review.',
+          tasks: { create: [{ title: 'Book a photographer' }, { title: 'Send the invitations' }] },
+        },
       });
     }
     return {
@@ -129,7 +168,7 @@ export class TestDataService {
       data: {
         email: REVIEW_EMAIL,
         password,
-        note: 'Put these in App Store Connect > App Review Information > Sign-in required. The password is shown only once; making it again gives a new one. The account is a customer that can switch to a vendor profile (Profile > Switch role), and test accounts get no emails or payouts.',
+        note: 'Put these in App Store Connect > App Review Information > Sign-in required. The password is shown only once; making it again gives a new one. The account is a customer that can switch to a vendor or an approved event planner with a sample event (Profile > Switch role), and test accounts get no emails or payouts.',
       },
     };
   }
