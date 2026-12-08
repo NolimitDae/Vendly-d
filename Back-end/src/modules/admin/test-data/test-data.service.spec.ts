@@ -339,14 +339,20 @@ describe('test data helpers', () => {
       expect((db as any).events).toHaveLength(1);
     });
 
-    it('gives an older review login (customer and vendor only) the planner side too', async () => {
+    it('gives an older review login (customer and vendor only) the planner side when the API starts, keeping its password', async () => {
       const { service, db } = setup();
-      db.users.push({ id: 'old', email: REVIEW_EMAIL, is_test: true, roles: ['CUSTOMER', 'VENDOR'], onboarding_seen: { CUSTOMER: {} }, vendorProfile: { license_status: 'APPROVED' } });
-      await service.reviewAccount();
+      db.users.push({ id: 'old', email: REVIEW_EMAIL, is_test: true, password: 'kept-hash', roles: ['CUSTOMER', 'VENDOR'], onboarding_seen: { CUSTOMER: {} }, vendorProfile: { license_status: 'APPROVED' } });
+      await service.onApplicationBootstrap();
       const u = db.users.find((x) => x.id === 'old');
       expect(u.roles).toEqual(['CUSTOMER', 'VENDOR', 'EVENT_PLANNER']);
       expect(u.onboarding_seen).toMatchObject({ CUSTOMER: {}, EVENT_PLANNER: expect.any(Object) });
       expect(u.eventPlannerProfile).toMatchObject({ license_status: 'APPROVED' });
+      expect(u.password).toBe('kept-hash');
+      expect(db.events).toHaveLength(1);
+      // running again changes nothing
+      await service.onApplicationBootstrap();
+      expect(db.events).toHaveLength(1);
+      expect(u.roles).toEqual(['CUSTOMER', 'VENDOR', 'EVENT_PLANNER']);
     });
 
     it('keeps its password when the test vendors get a new one, and is never removed with them', async () => {

@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, OnApplicationBootstrap, ServiceUnavailableException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { BookingStatus, ListingStatus, Prisma, RentalItemStatus, UserType, VendorContractStatus } from 'prisma/generated/client';
 import appConfig from 'src/config/app.config';
@@ -46,7 +46,7 @@ const photoFile = (buffer: Buffer) => ({ buffer, originalname: 'photo.png', mime
  * through the normal cancel and account deletion paths.
  */
 @Injectable()
-export class TestDataService {
+export class TestDataService implements OnApplicationBootstrap {
   private readonly logger = new Logger(TestDataService.name);
 
   constructor(
@@ -101,21 +101,11 @@ export class TestDataService {
     const now = new Date();
     const seen = { intro: now.toISOString(), complete: now.toISOString() };
     const roles = [UserType.CUSTOMER, UserType.VENDOR, UserType.EVENT_PLANNER];
-    const existing = await this.prisma.user.findFirst({ where: { email: REVIEW_EMAIL, deleted_at: null }, select: { id: true, is_test: true, roles: true, onboarding_seen: true } });
+    const existing = await this.prisma.user.findFirst({ where: { email: REVIEW_EMAIL, deleted_at: null }, select: { id: true, is_test: true } });
     if (existing && !existing.is_test) throw new BadRequestException(`A real account already uses ${REVIEW_EMAIL}.`);
     let userId: string;
     if (existing) {
-      // older review logins get the planner role too (one that already had it keeps everything as it is)
-      const seenBefore = (existing.onboarding_seen ?? {}) as Record<string, Prisma.InputJsonValue>;
-      await this.prisma.user.update({
-        where: { id: existing.id },
-        data: {
-          password: hash,
-          email_verified_at: now,
-          roles: [...new Set([...(existing.roles ?? []), ...roles])],
-          onboarding_seen: { ...seenBefore, EVENT_PLANNER: seenBefore.EVENT_PLANNER ?? seen },
-        },
-      });
+      await this.prisma.user.update({ where: { id: existing.id }, data: { password: hash, email_verified_at: now } });
       userId = existing.id;
     } else {
       const created = await this.prisma.user.create({
@@ -136,8 +126,44 @@ export class TestDataService {
       });
       userId = created.id;
     }
-    // every side the reviewer can switch to is ready: an approved vendor profile, and an approved planner
-    // profile with a sample event (events are private, so nobody else sees it)
+    await this.readyEverySide(userId);
+    return {
+      success: true,
+      data: {
+        email: REVIEW_EMAIL,
+        password,
+        note: 'Put these in App Store Connect > App Review Information > Sign-in required. The password is shown only once; making it again gives a new one. The account is a customer that can switch to a vendor or an approved event planner with a sample event (Profile > Switch role), and test accounts get no emails or payouts.',
+      },
+    };
+  }
+
+  /**
+   * When the API starts: a review login made before the planner side existed gets it too, keeping its
+   * password (the one App Review already has). Never fails the start.
+   */
+  async onApplicationBootstrap() {
+    try {
+      const u = await this.prisma.user.findFirst({ where: { email: REVIEW_EMAIL, deleted_at: null, is_test: true }, select: { id: true } });
+      if (u) await this.readyEverySide(u.id);
+    } catch (e) {
+      this.logger.warn(`Couldn't bring the App Review login up to date: ${(e as Error).message}`);
+    }
+  }
+
+  /**
+   * Every side the reviewer can switch to is ready: all three roles (planner onboarding already seen),
+   * an approved vendor profile, and an approved planner profile with a private sample event. Leaves the
+   * password alone; safe to run again.
+   */
+  private async readyEverySide(userId: string) {
+    const now = new Date();
+    const seen = { intro: now.toISOString(), complete: now.toISOString() };
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { roles: true, onboarding_seen: true } });
+    const seenBefore = (user?.onboarding_seen ?? {}) as Record<string, Prisma.InputJsonValue>;
+    const roles = [...new Set([...(user?.roles ?? []), UserType.CUSTOMER, UserType.VENDOR, UserType.EVENT_PLANNER])];
+    if (roles.length !== (user?.roles ?? []).length || !seenBefore.EVENT_PLANNER) {
+      await this.prisma.user.update({ where: { id: userId }, data: { roles, onboarding_seen: { ...seenBefore, EVENT_PLANNER: seenBefore.EVENT_PLANNER ?? seen } } });
+    }
     await this.prisma.vendorProfile.upsert({
       where: { user_id: userId },
       create: { user_id: userId, business_name: 'App Review Studio (Test)', about_me: 'A test vendor profile for App Store review.', license_status: 'APPROVED', approved_at: now },
@@ -146,7 +172,7 @@ export class TestDataService {
     await this.prisma.eventPlannerProfile.upsert({
       where: { user_id: userId },
       create: { user_id: userId, business_name: 'App Review Events (Test)', bio: 'A test planner profile for App Store review.', event_types: ['WEDDING'], license_status: 'APPROVED', approved_at: now },
-      update: { license_status: 'APPROVED', approved_at: now },
+      update: { license_status: 'APPROVED' },
     });
     if (!(await this.prisma.event.count({ where: { event_planner_id: userId } }))) {
       await this.prisma.event.create({
@@ -163,14 +189,6 @@ export class TestDataService {
         },
       });
     }
-    return {
-      success: true,
-      data: {
-        email: REVIEW_EMAIL,
-        password,
-        note: 'Put these in App Store Connect > App Review Information > Sign-in required. The password is shown only once; making it again gives a new one. The account is a customer that can switch to a vendor or an approved event planner with a sample event (Profile > Switch role), and test accounts get no emails or payouts.',
-      },
-    };
   }
 
   /** Creates what's missing. Running it again only fills gaps. */
