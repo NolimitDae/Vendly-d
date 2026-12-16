@@ -1,11 +1,11 @@
 import React from 'react';
-import { Animated, Easing, View, Text, StyleSheet } from 'react-native';
+import { Animated, Easing, Linking, Pressable, View, Text, StyleSheet } from 'react-native';
 import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 import { COLORS, DARK, FONTS } from '../constants/colors';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
-import { LOGO_LENGTH, LOGO_PATH, useReduceMotion } from '../components/brand';
+import { GradientButton, LOGO_LENGTH, LOGO_PATH, useReduceMotion } from '../components/brand';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { navigationRef } from './navigationRef';
 import { OnboardingProvider } from '../context/OnboardingContext';
@@ -99,17 +99,29 @@ function AppScreens() {
       ) : user.type === 'EVENT_PLANNER' ? (
         <WithOnboarding><EventPlannerTabs /></WithOnboarding>
       ) : user.type === 'ADMIN' ? (
-        <View style={s.adminMsg}>
-          <Text style={s.adminTitle}>Admin Portal</Text>
-          <Text style={s.adminSub}>
-            The admin dashboard is only available on the web platform.
-            {'\n'}Please visit vendlymarketplace.com/dashboard to continue.
-          </Text>
-        </View>
+        <AdminNotice />
       ) : (
         <EventPlannerTabs />
       )}
     </NavigationContainer>
+  );
+}
+
+const WEB = (process.env.EXPO_PUBLIC_WEB_URL ?? 'https://vendlymarketplace.com').replace(/\/+$/, '');
+
+/** Admins use the website's dashboard; here they can open it or sign out (and sign in as someone else). */
+function AdminNotice() {
+  const { logout } = useAuth();
+  return (
+    <View style={s.adminMsg}>
+      <StatusBar style="light" />
+      <Text style={s.adminTitle}>Admin dashboard</Text>
+      <Text style={s.adminSub}>The admin dashboard is on the website. Sign out here to use the app as a customer, vendor or planner.</Text>
+      <GradientButton title="Open the dashboard" onPress={() => Linking.openURL(`${WEB}/dashboard`).catch(() => {})} style={{ alignSelf: 'stretch' }} />
+      <Pressable onPress={() => logout()} style={s.adminOut} accessibilityRole="button">
+        <Text style={s.adminOutText}>Sign out</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -238,23 +250,9 @@ const s = StyleSheet.create({
   logo: { alignItems: 'center' },
   wordmark: { color: '#3A1040', fontSize: 50, fontFamily: FONTS.extrabold, letterSpacing: -1, marginTop: 14 },
   tagline: { color: '#3A1040', fontSize: 16, fontFamily: FONTS.medium, letterSpacing: 6.7, paddingLeft: 6.7, marginTop: 4 },
-  adminMsg: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-    backgroundColor: COLORS.primaryBg,
-  },
-  adminTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.primary,
-    marginBottom: 12,
-  },
-  adminSub: {
-    fontSize: 15,
-    color: COLORS.gray[500],
-    textAlign: 'center',
-    lineHeight: 22,
-  },
+  adminMsg: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16, backgroundColor: DARK.bg },
+  adminTitle: { fontSize: 24, fontFamily: FONTS.bold, color: '#fff' },
+  adminSub: { fontSize: 15, fontFamily: FONTS.regular, color: DARK.muted, textAlign: 'center', lineHeight: 22, marginBottom: 8 },
+  adminOut: { height: 48, alignSelf: 'stretch', borderRadius: 24, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
+  adminOutText: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
 });
