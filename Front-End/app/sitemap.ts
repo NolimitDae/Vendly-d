@@ -6,8 +6,10 @@ import { buildPlaceIndex, indexable, type PlaceListing } from "@/lib/places";
 // robots.ts reads the site address from here
 export { SITE_URL };
 
-// rebuilt at most once an hour: new packages show up without a deploy
-export const revalidate = 3600;
+// made when it's asked for, never while the site is being built (the API can't be reached then, which left
+// it without packages after every deploy); the packages it reads are still cached for an hour
+export const dynamic = "force-dynamic";
+const revalidate = 3600;
 
 const PAGE_SIZE = 200;
 const MAX_PAGES = 25;

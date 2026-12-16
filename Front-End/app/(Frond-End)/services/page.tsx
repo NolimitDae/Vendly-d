@@ -3,8 +3,9 @@ import Link from "next/link";
 import { loadPlaceIndex } from "@/lib/places";
 import { pageMetadata } from "@/lib/seo";
 
-// rebuilt at most once an hour from the live packages
-export const revalidate = 3600;
+// made when it's asked for, never while the site is being built (the API can't be reached then); the
+// packages it reads are cached for an hour
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
   title: "Event vendors by city",
