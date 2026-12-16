@@ -18,6 +18,7 @@ import { readWorkingHours, summariseWorkingHours } from 'src/modules/vendor/work
 import { ACTIVE_VENDOR_WHERE } from 'src/common/helper/active-vendor';
 import { SearchListingsDto } from './dto/search-listings.dto';
 import { penalisedVendorIds } from 'src/modules/booking/vendor-cancellations';
+import { featuredHandles } from 'src/modules/platform/fee-config';
 
 /** How long the list of vendors shown last in search is reused before it is read again. */
 const PENALISED_TTL_MS = 5 * 60 * 1000;
@@ -96,6 +97,25 @@ export class MarketplaceService {
   constructor(private prisma: PrismaService) {}
 
   private penalised: { ids: Set<string>; at: number } | null = null;
+  private featured: { key: string; ids: Set<string>; at: number } | null = null;
+
+  /**
+   * The vendors whose packages search shows first (Admin > Settings > Featured vendors, by shop handle),
+   * read again every few minutes or when the setting changes.
+   */
+  private async featuredVendors(): Promise<Set<string>> {
+    const handles = featuredHandles();
+    const key = handles.join(',');
+    if (!handles.length) return new Set();
+    if (this.featured && this.featured.key === key && Date.now() - this.featured.at < PENALISED_TTL_MS) return this.featured.ids;
+    try {
+      const rows = await this.prisma.vendorProfile.findMany({ where: { handle: { in: handles } }, select: { user_id: true } });
+      this.featured = { key, ids: new Set(rows.map((r) => r.user_id)), at: Date.now() };
+    } catch {
+      this.featured = { key, ids: new Set(), at: Date.now() };
+    }
+    return this.featured.ids;
+  }
 
   /**
    * Vendors with 2 or more cancellations of their own in the last 90 days (booking/vendor-cancellations.ts).
@@ -154,8 +174,11 @@ export class MarketplaceService {
     if (and.length) where.AND = and;
 
     const sortByRating = query.sort === 'rating';
+    // featured vendors come first in every order except a price sort the customer picked
+    const featured = await this.featuredVendors();
+    const boost = featured.size > 0 && query.sort !== 'price_asc' && query.sort !== 'price_desc';
     // ratings come from reviews and distances from coordinates, so those filters / sorts run after loading
-    const inMemory = sortByRating || query.min_rating !== undefined || !!near;
+    const inMemory = sortByRating || query.min_rating !== undefined || !!near || boost;
 
     let orderBy: any = { created_at: 'desc' };
     if (query.sort === 'price_asc') orderBy = { price: 'asc' };
@@ -205,6 +228,8 @@ export class MarketplaceService {
 
     let formattedListings = listings.map((l) => ({
       ...this.formatListingCard(l),
+      // shown first in search (the apps can label it)
+      featured: featured.has(l.vendor_id),
       avg_rating: avgRatings[l.id] ?? null,
       distance_miles: near && l.lat != null && l.lng != null ? Math.round(milesBetween(near, { lat: l.lat, lng: l.lng }) * 10) / 10 : null,
     }));
@@ -216,8 +241,9 @@ export class MarketplaceService {
     if (inMemory) matched = formattedListings.length;
     if (sortByRating) formattedListings.sort((a, b) => (b.avg_rating ?? 0) - (a.avg_rating ?? 0));
     else if (near && (query.sort === 'distance' || !query.sort)) formattedListings.sort((a, b) => (a.distance_miles ?? 1e9) - (b.distance_miles ?? 1e9));
-    // vendors who cancelled too often go last, keeping the order above (sort is stable)
-    if (inMemory && penalised.size) formattedListings.sort((a, b) => Number(penalised.has(a.vendor_id)) - Number(penalised.has(b.vendor_id)));
+    // featured vendors first and vendors who cancelled too often last, keeping the order above (sort is stable)
+    const tier = (vendorId: string) => (boost && featured.has(vendorId) ? 0 : penalised.has(vendorId) ? 2 : 1);
+    if (inMemory && (penalised.size || boost)) formattedListings.sort((a, b) => tier(a.vendor_id) - tier(b.vendor_id));
     if (inMemory) formattedListings = formattedListings.slice(skip, skip + limit);
 
     return {
@@ -541,23 +567,27 @@ export class MarketplaceService {
   }
 
   async getFeaturedListings() {
-    const listings = await this.prisma.vendorListing.findMany({
-      where: liveListingWhere(),
-      take: 8,
-      orderBy: { created_at: 'desc' },
-      include: {
-        category: { select: { id: true, name: true, default_payment_plan: true } },
-        vendor: {
-          select: {
-            id: true,
-            name: true,
-            is_test: true,
-            vendorProfile: { select: { business_name: true, logo: true } },
-          },
+    const include = {
+      category: { select: { id: true, name: true, default_payment_plan: true } },
+      vendor: {
+        select: {
+          id: true,
+          name: true,
+          is_test: true,
+          vendorProfile: { select: { business_name: true, logo: true } },
         },
-        _count: { select: { reviews: true } },
       },
-    });
+      _count: { select: { reviews: true } },
+    } as const;
+    // featured vendors' packages first (Admin > Settings > Featured vendors), then the newest
+    const featured = await this.featuredVendors();
+    const [picked, newest] = await Promise.all([
+      featured.size
+        ? this.prisma.vendorListing.findMany({ where: { ...liveListingWhere(), vendor_id: { in: [...featured] } }, take: 8, orderBy: { created_at: 'desc' }, include })
+        : Promise.resolve([]),
+      this.prisma.vendorListing.findMany({ where: liveListingWhere(), take: 8, orderBy: { created_at: 'desc' }, include }),
+    ]);
+    const listings = [...picked, ...newest.filter((l) => !picked.some((p) => p.id === l.id))].slice(0, 8);
 
     const avgRatings = await this.getAverageRatings(listings.map((l) => l.id));
 
@@ -565,10 +595,12 @@ export class MarketplaceService {
       success: true,
       data: listings.map((l) => ({
         ...this.formatListingCard(l),
+        featured: featured.has(l.vendor_id),
         avg_rating: avgRatings[l.id] ?? null,
       })),
     };
   }
+
 
   private async getAverageRatings(listingIds: string[]) {
     if (!listingIds.length) return {};

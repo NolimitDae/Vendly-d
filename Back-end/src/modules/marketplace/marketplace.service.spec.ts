@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { MarketplaceService, searchWords } from './marketplace.service';
 import { geocode } from 'src/modules/geo/geo';
+import * as feeConfig from 'src/modules/platform/fee-config';
 
 // typed places are looked up on the map; never over the network in tests
 jest.mock('src/modules/geo/geo', () => ({ ...jest.requireActual('src/modules/geo/geo'), geocode: jest.fn(async () => null) }));
@@ -44,6 +45,7 @@ const mockPrisma = {
     aggregate: jest.fn(),
   },
   serviceCategory: { findMany: jest.fn() },
+  vendorProfile: { findMany: jest.fn().mockResolvedValue([]) },
 };
 
 describe('MarketplaceService', () => {
@@ -120,6 +122,32 @@ describe('MarketplaceService', () => {
   });
 
   describe('searchListings', () => {
+    describe('featured vendors (Admin > Settings)', () => {
+      const other = { ...mockListing, id: 'newer', vendor_id: 'v2', vendor: { ...mockListing.vendor, id: 'v2' } };
+      const mine = { ...mockListing, id: 'mine', vendor_id: 'v1' };
+      beforeEach(() => {
+        feeConfig.__setFeeCache({ ...feeConfig.currentFees(), featuredHandles: ['xqshotz'] });
+        mockPrisma.vendorProfile.findMany.mockResolvedValue([{ user_id: 'v1' }]);
+        mockPrisma.review.groupBy.mockResolvedValue([]);
+      });
+      afterEach(() => feeConfig.__setFeeCache(null));
+
+      it('shows their packages first and says so', async () => {
+        mockPrisma.vendorListing.count.mockResolvedValue(2);
+        mockPrisma.vendorListing.findMany.mockResolvedValue([other, mine]);
+        const res = await service.searchListings({ page: 1, limit: 12 });
+        expect(res.data.map((l: any) => [l.id, l.featured])).toEqual([['mine', true], ['newer', false]]);
+        expect(mockPrisma.vendorProfile.findMany).toHaveBeenCalledWith({ where: { handle: { in: ['xqshotz'] } }, select: { user_id: true } });
+      });
+
+      it('keeps a price order the customer chose', async () => {
+        mockPrisma.vendorListing.count.mockResolvedValue(2);
+        mockPrisma.vendorListing.findMany.mockResolvedValue([other, mine]);
+        const res = await service.searchListings({ page: 1, limit: 12, sort: 'price_asc' });
+        expect(res.data.map((l: any) => l.id)).toEqual(['newer', 'mine']);
+      });
+    });
+
     it('should return paginated listings', async () => {
       mockPrisma.vendorListing.count.mockResolvedValue(1);
       mockPrisma.vendorListing.findMany.mockResolvedValue([mockListing]);

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { __setFeeCache, currentFees, DEFAULT_CANCELLATION_COMMISSION, DEFAULT_FEE_MAXIMUM, DEFAULT_LARGE_PAYMENT_THRESHOLD, envFees, feeMaximum, largePaymentThreshold, type FeeConfig } from './fee-config';
+import { __setFeeCache, currentFees, DEFAULT_CANCELLATION_COMMISSION, DEFAULT_FEE_MAXIMUM, DEFAULT_LARGE_PAYMENT_THRESHOLD, envFees, feeMaximum, largePaymentThreshold, parseHandles, type FeeConfig } from './fee-config';
 import { LARGE_PAYMENT_DUE_HOURS, PAYMENT_DUE_HOURS } from 'src/modules/payments/payment-due';
 
 // the fee maths lives in fee-config.ts (contract text reads it too); these names stay importable from here
@@ -18,6 +18,7 @@ const SCHEMA: Record<string, { kind: 'percent' | 'money' | 'text'; label: string
   min_booking_amount: { kind: 'money', label: 'Minimum booking amount ($)' },
   max_booking_amount: { kind: 'money', label: 'Maximum booking amount ($)' },
   timezone: { kind: 'text', label: 'Timezone' },
+  featured_vendors: { kind: 'text', label: 'Featured vendors: shop handles shown first in search, separated by commas (e.g. xqshotz)' },
 };
 
 @Injectable()
@@ -48,6 +49,7 @@ export class PlatformSettingsService implements OnModuleInit {
       cancellationCommission: num('cancellation_commission_percent', DEFAULT_CANCELLATION_COMMISSION),
       categories: new Map(cats.map((c) => [c.id, Number(c.fee_percent)])),
       largeThreshold: num('large_payment_threshold', DEFAULT_LARGE_PAYMENT_THRESHOLD),
+      featuredHandles: parseHandles(map.get('featured_vendors')),
     };
     __setFeeCache(config);
     return config;
@@ -68,6 +70,7 @@ export class PlatformSettingsService implements OnModuleInit {
       min_booking_amount: '',
       max_booking_amount: '',
       timezone: 'UTC',
+      featured_vendors: '',
     };
     const categories = await this.prisma.serviceCategory.findMany({ select: { id: true, name: true, fee_percent: true, default_payment_plan: true }, orderBy: { name: 'asc' } });
     return {

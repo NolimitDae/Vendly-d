@@ -16,6 +16,8 @@ export interface FeeConfig {
   categories: Map<string, number>;
   /** bookings whose total (price + fee) is at least this are "large"; 0 = none are; missing = the default */
   largeThreshold?: number;
+  /** shop handles whose packages search shows first (Admin > Settings > Featured vendors) */
+  featuredHandles?: string[];
 }
 
 /** Owner's defaults (Nov 2026): the fee is capped at $500, bookings of $5,000 or more are large. */
@@ -25,6 +27,11 @@ export const DEFAULT_CANCELLATION_COMMISSION = 10;
 /** The commission rate (%) on what a vendor keeps after a cancellation. */
 export const cancellationCommission = () => currentFees().cancellationCommission ?? DEFAULT_CANCELLATION_COMMISSION;
 export const DEFAULT_LARGE_PAYMENT_THRESHOLD = 5000;
+/** The shop handles whose packages search shows first. */
+export const featuredHandles = () => currentFees().featuredHandles ?? [];
+/** "xqshotz, @Other-Shop vendlymarketplace.com/v/third" -> ["xqshotz", "other-shop", "third"] */
+export const parseHandles = (text: string | null | undefined) =>
+  [...new Set((text ?? '').split(/[\s,]+/).map((h) => h.trim().replace(/^.*\/v\//, '').replace(/^@/, '').toLowerCase()).filter(Boolean))];
 
 export const envFees = (): FeeConfig => {
   const f = appConfig().fees ?? ({} as any);
