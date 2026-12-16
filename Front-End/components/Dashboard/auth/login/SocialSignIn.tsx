@@ -167,12 +167,12 @@ export default function SocialSignIn() {
         <div ref={googleSlot} className="flex justify-center min-h-[44px] w-full" style={{ colorScheme: "light" }} data-testid="google-button" />
       )}
       {appleServicesId() && (
-        // Apple's style: black (white in dark mode) with the Apple logo, the same size as Google's
+        // Apple's style: black with the Apple logo (outlined on the dark theme), the same size as Google's
         <button
           type="button"
           onClick={apple}
           disabled={!appleReady || busy}
-          className="mx-auto flex h-[40px] w-full max-w-[400px] items-center justify-center gap-2 rounded-full bg-black text-white text-[15px] font-medium disabled:opacity-60 dark:bg-white dark:text-black"
+          className="mx-auto flex h-[40px] w-full max-w-[400px] items-center justify-center gap-2 rounded-full bg-black text-white text-[15px] font-medium disabled:opacity-60 dark:border dark:border-white/40"
         >
           <svg viewBox="0 0 17 20" className="h-[18px] w-[15px]" fill="currentColor" aria-hidden="true">
             <path d="M14.2 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z" />

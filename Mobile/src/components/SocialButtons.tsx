@@ -75,14 +75,17 @@ export default function SocialButtons({ onNeedsRole, onNeedsCode }: { onNeedsRol
             <ActivityIndicator color="#fff" />
           </View>
         ) : (
-          // Apple's own button, as Apple's design rules ask for Sign in with Apple
-          <AppleAuthentication.AppleAuthenticationButton
-            buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={24}
-            style={{ height: 56, width: '100%' }}
-            onPress={apple}
-          />
+          // Apple's own button, as Apple's design rules ask for Sign in with Apple: the black style, with a
+          // thin outline around it so it stands out from the dark page
+          <View style={{ borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,255,255,0.35)', padding: 1 }}>
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={26}
+              style={{ height: 54, width: '100%' }}
+              onPress={apple}
+            />
+          </View>
         ))}
     </View>
   );
