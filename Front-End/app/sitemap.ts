@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { AppConfig } from "@/config/app.config";
 import { SITE_URL } from "@/lib/seo";
+import { buildPlaceIndex, indexable, type PlaceListing } from "@/lib/places";
 
 // robots.ts reads the site address from here
 export { SITE_URL };
@@ -53,11 +54,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const [listings, rentals, planners] = await Promise.all([readAll("/marketplace/listings"), readAll("/rentals"), readAll("/event-planner/planners")]);
   const live = listings.filter(real);
+  // city pages with enough live packages to be offered to search engines (see lib/places.ts)
+  const cities = buildPlaceIndex(live as unknown as PlaceListing[]);
+  const cityPages = [
+    ...cities.filter((c) => indexable(c.listings)).map((c) => c.path),
+    ...cities.flatMap((c) => c.categories.filter((k) => indexable(k.listings)).map((k) => k.path)),
+  ];
   const vendors = new Map<string, string | undefined>();
   for (const l of live) if (l.vendor_id && !vendors.has(l.vendor_id)) vendors.set(l.vendor_id, l.updated_at);
 
   return [
     ...pages,
+    { url: `${SITE_URL}/services`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
+    ...cityPages.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...live.map((l) => ({ url: `${SITE_URL}/marketplace/${l.id}`, lastModified: l.updated_at ? new Date(l.updated_at) : undefined, changeFrequency: "weekly" as const, priority: 0.8 })),
     ...[...vendors].map(([id, at]) => ({ url: `${SITE_URL}/marketplace/vendors/${id}`, lastModified: at ? new Date(at) : undefined, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...rentals.filter(real).map((r) => ({ url: `${SITE_URL}/rentals/${r.id}`, lastModified: r.updated_at ? new Date(r.updated_at) : undefined, changeFrequency: "weekly" as const, priority: 0.5 })),

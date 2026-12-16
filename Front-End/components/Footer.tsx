@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
 const columns = [
   {
     title: "Explore",
-    links: nav.map((item) => ({ name: item.label, href: `/#${item.hash}`, vendorPitch: item.vendorPitch })),
+    links: [
+      ...nav.map((item) => ({ name: item.label, href: `/#${item.hash}`, vendorPitch: item.vendorPitch })),
+      { name: "Vendors by city", href: "/services", vendorPitch: false },
+    ],
   },
   {
     title: "Vendors",
