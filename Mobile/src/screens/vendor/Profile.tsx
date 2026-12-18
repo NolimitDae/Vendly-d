@@ -48,7 +48,7 @@ export default function VendorProfile() {
       { icon: 'notifications-outline', label: 'Notification settings', onPress: () => nav.navigate('Notifications') },
       { icon: 'mail-outline', label: 'Contact support', onPress: () => contactSupport() },
     ] },
-    { title: 'Security', items: [{ icon: 'lock-closed-outline', label: 'Change Password', onPress: () => nav.navigate('ChangePassword') }, { icon: 'swap-horizontal-outline', label: 'Switch role', onPress: () => nav.navigate('SwitchRole') }] },
+    { title: 'Security', items: [{ icon: 'lock-closed-outline', label: 'Change Password', onPress: () => nav.navigate('ChangePassword') }, { icon: 'mail-outline', label: 'Change Email', onPress: () => nav.navigate('ChangeEmail') }, { icon: 'shield-checkmark-outline', label: 'Two-step login', onPress: () => nav.navigate('TwoFactor') }, { icon: 'swap-horizontal-outline', label: 'Switch role', onPress: () => nav.navigate('SwitchRole') }] },
   ];
 
   return (

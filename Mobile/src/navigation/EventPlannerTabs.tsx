@@ -28,6 +28,8 @@ import ChatList from '../screens/customer/ChatList';
 import ChatDetail from '../screens/customer/ChatDetail';
 import EditProfile from '../screens/customer/EditProfile';
 import ChangePassword from '../screens/customer/ChangePassword';
+import ChangeEmail from '../screens/customer/ChangeEmail';
+import TwoFactor from '../screens/customer/TwoFactor';
 import SwitchRole from '../screens/shared/SwitchRole';
 import VerifyIdentity from '../screens/shared/VerifyIdentity';
 import NotificationSettings from '../screens/customer/NotificationSettings';
@@ -100,6 +102,8 @@ function ProfileNavigator() {
       <ProfileStack.Screen name="PlannerPublic" component={PlannerPublic} />
       <ProfileStack.Screen name="EditProfile" component={EditProfile} />
       <ProfileStack.Screen name="ChangePassword" component={ChangePassword} />
+      <ProfileStack.Screen name="ChangeEmail" component={ChangeEmail} />
+      <ProfileStack.Screen name="TwoFactor" component={TwoFactor} />
       <ProfileStack.Screen name="SwitchRole" component={SwitchRole} />
       <ProfileStack.Screen name="VerifyIdentity" component={VerifyIdentity} />
       <ProfileStack.Screen name="Notifications" component={NotificationSettings} />

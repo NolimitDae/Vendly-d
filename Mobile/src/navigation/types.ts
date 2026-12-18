@@ -103,6 +103,8 @@ export type CustomerProfileStackParams = {
   CustomerProfile: undefined;
   EditProfile: undefined;
   ChangePassword: undefined;
+  ChangeEmail: undefined;
+  TwoFactor: undefined;
   SwitchRole: undefined;
   VerifyIdentity: undefined;
   Notifications: undefined;
@@ -162,6 +164,8 @@ export type VendorProfileStackParams = {
   VendorContracts: undefined;
   EditProfile: undefined;
   ChangePassword: undefined;
+  ChangeEmail: undefined;
+  TwoFactor: undefined;
   SwitchRole: undefined;
   VerifyIdentity: undefined;
   Notifications: undefined;

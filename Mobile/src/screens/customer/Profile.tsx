@@ -45,7 +45,7 @@ export default function CustomerProfile() {
     },
     {
       title: 'Security',
-      items: [{ icon: 'lock-closed-outline', label: 'Change Password', onPress: () => nav.navigate('ChangePassword') }, { icon: 'swap-horizontal-outline', label: 'Switch role', onPress: () => nav.navigate('SwitchRole') }],
+      items: [{ icon: 'lock-closed-outline', label: 'Change Password', onPress: () => nav.navigate('ChangePassword') }, { icon: 'mail-outline', label: 'Change Email', onPress: () => nav.navigate('ChangeEmail') }, { icon: 'shield-checkmark-outline', label: 'Two-step login', onPress: () => nav.navigate('TwoFactor') }, { icon: 'swap-horizontal-outline', label: 'Switch role', onPress: () => nav.navigate('SwitchRole') }],
     },
   ];
 

@@ -13,6 +13,7 @@ import AccountRoles from "@/components/settings/AccountRoles";
 import ProfileSection from "@/components/settings/ProfileSection";
 import NotificationPrefsCard from "@/components/settings/NotificationPrefsCard";
 import CodeInput from "@/components/twofa/CodeInput";
+import SignInDetailsCard from "@/components/settings/SignInDetailsCard";
 import { BackupCodesList, BackupCodesManager } from "@/components/twofa/BackupCodes";
 import { codeReady } from "@/lib/twofaCode";
 
@@ -163,6 +164,7 @@ export default function SettingsPage() {
           <AccountRoles />
           <NotificationPrefsCard />
           <div className="h-6" />
+          <SignInDetailsCard />
 
           {/* 2FA card */}
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
