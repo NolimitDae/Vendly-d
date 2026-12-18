@@ -12,6 +12,9 @@ import DeleteAccountCard from "@/components/contracts/DeleteAccountCard";
 import AccountRoles from "@/components/settings/AccountRoles";
 import ProfileSection from "@/components/settings/ProfileSection";
 import NotificationPrefsCard from "@/components/settings/NotificationPrefsCard";
+import CodeInput from "@/components/twofa/CodeInput";
+import { BackupCodesList, BackupCodesManager } from "@/components/twofa/BackupCodes";
+import { codeReady } from "@/lib/twofaCode";
 
 type SetupStep = "idle" | "qr" | "verify";
 
@@ -33,10 +36,17 @@ export default function SettingsPage() {
   const [disableCode, setDisableCode] = useState("");
   const [disabling, setDisabling] = useState(false);
 
+  // backup codes: shown once after turning 2FA on, and how many are left
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [backupLeft, setBackupLeft] = useState<number | null>(null);
+
   useEffect(() => {
     TwoFAService.getStatus()
       .then((res) => {
-        if (res.data?.success) setEnabled(res.data.data.enabled);
+        if (res.data?.success) {
+          setEnabled(res.data.data.enabled);
+          setBackupLeft(res.data.data.backup_codes_left ?? null);
+        }
       })
       .catch(() => {})
       .finally(() => setLoadingStatus(false));
@@ -69,6 +79,11 @@ export default function SettingsPage() {
       const enableRes = await TwoFAService.enable(verifyCode);
       if (enableRes.data?.success) {
         setEnabled(true);
+        const codes: string[] | undefined = enableRes.data.data?.backup_codes;
+        if (codes?.length) {
+          setBackupCodes(codes);
+          setBackupLeft(codes.length);
+        }
         setSetupStep("idle");
         setVerifyCode("");
         setQrCode("");
@@ -93,7 +108,7 @@ export default function SettingsPage() {
   };
 
   const handleDisable = async () => {
-    if (disableCode.length !== 6) { toast.error("Enter a 6-digit code"); return; }
+    if (!codeReady(disableCode)) { toast.error("Enter a 6-digit code or a backup code"); return; }
     setDisabling(true);
     try {
       const res = await TwoFAService.disable(disableCode);
@@ -101,6 +116,8 @@ export default function SettingsPage() {
         setEnabled(false);
         setShowDisableModal(false);
         setDisableCode("");
+        setBackupCodes(null);
+        setBackupLeft(null);
         toast.success("Two-factor authentication disabled");
       } else {
         toast.error(res.data?.message || "Invalid code — try again");
@@ -214,6 +231,11 @@ export default function SettingsPage() {
                         <ShieldCheck className="w-4 h-4" />
                         Your account is protected with two-factor authentication.
                       </div>
+                      {backupCodes ? (
+                        <BackupCodesList codes={backupCodes} onDone={() => setBackupCodes(null)} />
+                      ) : (
+                        <BackupCodesManager left={backupLeft} onLeftChange={setBackupLeft} />
+                      )}
                       <button
                         onClick={() => setShowDisableModal(true)}
                         className="flex items-center gap-2 border border-red-200 text-red-600 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition"
@@ -334,20 +356,17 @@ export default function SettingsPage() {
             </div>
 
             <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-              Enter the 6-digit code from your authenticator app to confirm.
+              Enter the 6-digit code from your authenticator app, or a backup code, to confirm.
             </p>
 
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              value={disableCode}
-              onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="000000"
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-center text-xl tracking-[0.4em] font-mono focus:outline-none focus:ring-2 focus:ring-red-400 mb-4"
-              autoFocus
-            />
+            <div className="mb-4">
+              <CodeInput
+                value={disableCode}
+                onChange={setDisableCode}
+                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-center text-xl tracking-[0.4em] font-mono focus:outline-none focus:ring-2 focus:ring-red-400"
+                autoFocus
+              />
+            </div>
 
             <div className="flex gap-3">
               <button
@@ -359,7 +378,7 @@ export default function SettingsPage() {
               </button>
               <button
                 onClick={handleDisable}
-                disabled={disabling || disableCode.length !== 6}
+                disabled={disabling || !codeReady(disableCode)}
                 className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 {disabling && <Loader2 className="w-4 h-4 animate-spin" />}

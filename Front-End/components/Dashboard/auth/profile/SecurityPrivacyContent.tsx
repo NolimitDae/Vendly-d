@@ -7,6 +7,9 @@ import { TwoFAService } from "@/service/twofa/twofa.service";
 import IpadIcon from "@/icons/IpadIcon";
 import { Delete, Trash, Trash2 } from "lucide-react";
 import TrashIcon from "@/icons/TrashIcon";
+import CodeInput from "@/components/twofa/CodeInput";
+import { BackupCodesList, BackupCodesManager } from "@/components/twofa/BackupCodes";
+import { codeReady } from "@/lib/twofaCode";
 
 const devicesData = [
   {
@@ -52,12 +55,17 @@ const SecurityPrivacyContent = () => {
   const [secret, setSecret] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  // backup codes: shown once after turning 2FA on, and how many are left
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
+  const [backupLeft, setBackupLeft] = useState<number | null>(null);
 
   useEffect(() => {
     TwoFAService.getStatus()
       .then((res) => {
-        if (res.data?.success) setEnabled(!!res.data.data?.enabled);
-        else setEnabled(false);
+        if (res.data?.success) {
+          setEnabled(!!res.data.data?.enabled);
+          setBackupLeft(res.data.data?.backup_codes_left ?? null);
+        } else setEnabled(false);
       })
       .catch(() => setEnabled(false));
   }, []);
@@ -97,6 +105,11 @@ const SecurityPrivacyContent = () => {
       const enableRes = await TwoFAService.enable(code);
       if (enableRes.data?.success) {
         setEnabled(true);
+        const codes: string[] | undefined = enableRes.data.data?.backup_codes;
+        if (codes?.length) {
+          setBackupCodes(codes);
+          setBackupLeft(codes.length);
+        }
         reset();
         toast.success("Two-factor authentication enabled");
       } else {
@@ -110,13 +123,15 @@ const SecurityPrivacyContent = () => {
   };
 
   const confirmDisable = async () => {
-    if (code.length !== 6) { toast.error("Enter a 6-digit code"); return; }
+    if (!codeReady(code)) { toast.error("Enter a 6-digit code or a backup code"); return; }
     setBusy(true);
     try {
       // the server checks the code before turning 2FA off
       const res = await TwoFAService.disable(code);
       if (res.data?.success) {
         setEnabled(false);
+        setBackupCodes(null);
+        setBackupLeft(null);
         reset();
         toast.success("Two-factor authentication disabled");
       } else {
@@ -183,6 +198,16 @@ const SecurityPrivacyContent = () => {
           </p>
         </div>
 
+        {enabled && step === "idle" && (
+          <div className="mb-3">
+            {backupCodes ? (
+              <BackupCodesList codes={backupCodes} onDone={() => setBackupCodes(null)} />
+            ) : (
+              <BackupCodesManager left={backupLeft} onLeftChange={setBackupLeft} />
+            )}
+          </div>
+        )}
+
         {step === "setup" && (
           <div className="space-y-3">
             <p className="text-descriptionColor text-sm leading-[160%]">
@@ -219,21 +244,18 @@ const SecurityPrivacyContent = () => {
         {step === "disable" && (
           <div className="space-y-3">
             <p className="text-descriptionColor text-sm leading-[160%]">
-              Enter the 6-digit code from your authenticator app to turn 2FA off.
+              Enter the 6-digit code from your authenticator app, or a backup code, to turn 2FA off.
             </p>
-            <input
-              aria-label="Authenticator code"
-              inputMode="numeric"
+            <CodeInput
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              placeholder="000000"
+              onChange={setCode}
               className="w-full px-3 py-2 rounded-lg border border-borderColor bg-white text-sm text-blackColor dark:bg-gray-800"
             />
             <div className="flex gap-2">
               <button type="button" onClick={reset} disabled={busy} className="flex-1 py-2 rounded-lg border border-borderColor text-sm text-blackColor disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" onClick={confirmDisable} disabled={busy || code.length !== 6} className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm font-medium disabled:opacity-50">
+              <button type="button" onClick={confirmDisable} disabled={busy || !codeReady(code)} className="flex-1 py-2 rounded-lg bg-red-500 text-white text-sm font-medium disabled:opacity-50">
                 {busy ? "Disabling…" : "Disable 2FA"}
               </button>
             </div>

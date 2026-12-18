@@ -221,6 +221,8 @@ model User {
 
   is_two_factor_enabled Int?      @default(0)
   two_factor_secret     String?
+  // one-time backup codes for two-step login (sha256 of each code; a used one is removed)
+  two_factor_backup_codes String[] @default([])
   accounts              Account[]
 
   // --- Vendor Profile ---

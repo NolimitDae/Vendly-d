@@ -64,7 +64,7 @@ describe('SocialAuthService', () => {
     ucode: { deleteMany: jest.fn((args) => ({ op: 'ucode.deleteMany', args })) },
     $transaction: jest.fn((ops) => Promise.all(ops)),
   };
-  const users: any = { createUser: jest.fn(), verify2FA: jest.fn() };
+  const users: any = { createUser: jest.fn(), verifyLoginCode: jest.fn() };
   const auth: any = { login: jest.fn().mockResolvedValue({ success: true, authorization: { access_token: 'jwt' } }), revokeAllSessions: jest.fn().mockResolvedValue(undefined) };
   const service = new SocialAuthService(prisma, users, auth);
   const identity = { provider: 'google' as const, sub: 'g-123', email: 'ada@gmail.com', email_verified: true, name: 'Ada Obi' };
@@ -107,7 +107,7 @@ describe('SocialAuthService', () => {
       prisma.user.findUnique.mockResolvedValue({ ...active, is_two_factor_enabled: 1 });
       // whoever signed up set up two-step sign-in: the email's owner isn't asked for that code
       await expect(service.signIn({ provider: 'google', id_token: 't' })).resolves.toMatchObject({ success: true });
-      expect(users.verify2FA).not.toHaveBeenCalled();
+      expect(users.verifyLoginCode).not.toHaveBeenCalled();
 
       const wipe = prisma.user.update.mock.calls[0][0];
       expect(wipe).toMatchObject({ where: { id: 'u1' }, data: { two_factor_secret: null, is_two_factor_enabled: 0 } });
@@ -178,11 +178,11 @@ describe('SocialAuthService', () => {
 
     it('refuses a wrong code and signs in with the right one, checking the Google token again', async () => {
       prisma.account.findUnique.mockResolvedValue({ user_id: 'u1' });
-      users.verify2FA.mockResolvedValueOnce(false);
+      users.verifyLoginCode.mockResolvedValueOnce(false);
       await expect(service.signIn({ provider: 'google', id_token: 't', token: '000000' })).rejects.toMatchObject({ status: 401, message: 'Invalid token' });
-      users.verify2FA.mockResolvedValueOnce(true);
+      users.verifyLoginCode.mockResolvedValueOnce(true);
       await expect(service.signIn({ provider: 'google', id_token: 't2', token: '123456' })).resolves.toMatchObject({ success: true });
-      expect(users.verify2FA).toHaveBeenLastCalledWith('u1', '123456');
+      expect(users.verifyLoginCode).toHaveBeenLastCalledWith('u1', '123456');
       expect(tokens.verifyGoogle).toHaveBeenLastCalledWith('t2');
       expect(auth.login).toHaveBeenCalledTimes(1);
     });
@@ -193,7 +193,7 @@ describe('SocialAuthService', () => {
       prisma.user.findFirst.mockResolvedValue({ id: 'u1' });
       await expect(service.signIn({ provider: 'google', id_token: 't' })).rejects.toThrow('Token is required');
       expect(prisma.account.create).not.toHaveBeenCalled();
-      users.verify2FA.mockResolvedValueOnce(true);
+      users.verifyLoginCode.mockResolvedValueOnce(true);
       await service.signIn({ provider: 'google', id_token: 't', token: '123456' });
       expect(prisma.account.create).toHaveBeenCalledWith({ data: { user_id: 'u1', type: 'oauth', provider: 'google', provider_account_id: 'g-123' } });
     });

@@ -1161,7 +1161,8 @@ export class AuthService {
         const { password, ...result } = user;
         if (user.is_two_factor_enabled) {
           if (token) {
-            const isValid = await this.userRepository.verify2FA(user.id, token);
+            // the authenticator app's code, or a backup code (used up)
+            const isValid = await this.userRepository.verifyLoginCode(user.id, token);
             if (!isValid) {
               throw new UnauthorizedException('Invalid token');
               // return {
@@ -1234,9 +1235,12 @@ export class AuthService {
           };
         }
         await this.userRepository.enable2FA(user_id);
+        // backup codes for a lost phone, shown this once
+        const backup_codes = await this.userRepository.newBackupCodes(user_id);
         return {
           success: true,
           message: '2FA enabled successfully',
+          data: { backup_codes },
         };
       } else {
         return {
@@ -1256,10 +1260,11 @@ export class AuthService {
     try {
       const user = await this.userRepository.getUserDetails(user_id);
       if (user) {
-        if (!token?.trim() || !(await this.userRepository.verify2FA(user_id, token.trim()))) {
+        // a backup code works too (someone whose phone is gone turns it off with one)
+        if (!token?.trim() || !(await this.userRepository.verifyLoginCode(user_id, token.trim()))) {
           return {
             success: false,
-            message: 'Enter the current code from your authenticator app to turn off two-step login.',
+            message: 'Enter the current code from your authenticator app, or a backup code, to turn off two-step login.',
           };
         }
         await this.userRepository.disable2FA(user_id);
@@ -1280,14 +1285,24 @@ export class AuthService {
       };
     }
   }
+  /** New backup codes (the old ones stop working), after a current code from the authenticator app. */
+  async regenerateBackupCodes(user_id: string, token?: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: user_id }, select: { is_two_factor_enabled: true } });
+    if (!user?.is_two_factor_enabled) return { success: false, message: 'Turn on two-step login first.' };
+    if (!token?.trim() || !(await this.userRepository.verify2FA(user_id, token.trim()))) {
+      return { success: false, message: 'Enter the current code from your authenticator app to make new backup codes.' };
+    }
+    return { success: true, data: { backup_codes: await this.userRepository.newBackupCodes(user_id) } };
+  }
+
   async get2FAStatus(userId: string) {
     try {
       const user = await this.prisma.user.findFirst({
         where: { id: userId },
-        select: { is_two_factor_enabled: true },
+        select: { is_two_factor_enabled: true, two_factor_backup_codes: true },
       });
       if (!user) return { success: false, message: 'User not found' };
-      return { success: true, data: { enabled: !!user.is_two_factor_enabled } };
+      return { success: true, data: { enabled: !!user.is_two_factor_enabled, backup_codes_left: user.is_two_factor_enabled ? (user.two_factor_backup_codes ?? []).length : 0 } };
     } catch (error) {
       return { success: false, message: error.message };
     }

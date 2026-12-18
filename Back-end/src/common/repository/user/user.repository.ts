@@ -9,6 +9,7 @@ import { ArrayHelper } from '../../helper/array.helper';
 import { TanvirStorage } from 'src/common/lib/Disk/TanvirStorage';
 import { PHOTOS, safeStoredName } from 'src/common/helper/upload-files';
 import { normalizeEmail } from 'src/common/helper/email';
+import { hashBackupCode, looksLikeBackupCode, makeBackupCodes } from 'src/modules/auth/backup-codes';
 
 @Injectable()
 export class UserRepository {
@@ -725,6 +726,28 @@ export class UserRepository {
   }
 
   // enable two factor
+  /**
+   * A code for two-step login: the 6-digit code from the authenticator app, or one of the person's
+   * backup codes, which is used up (removed in the same statement, so it can't be used twice).
+   */
+  async verifyLoginCode(user_id: string, token: string): Promise<boolean> {
+    const code = (token ?? '').trim();
+    if (!code) return false;
+    if (!looksLikeBackupCode(code)) return this.verify2FA(user_id, code);
+    const hash = hashBackupCode(code);
+    const used = await this.prisma.$executeRaw`
+      UPDATE "users" SET "two_factor_backup_codes" = array_remove("two_factor_backup_codes", ${hash})
+      WHERE "id" = ${user_id} AND ${hash} = ANY("two_factor_backup_codes")`;
+    return used === 1;
+  }
+
+  /** New backup codes, replacing any earlier ones; the plain codes are returned to show once. */
+  async newBackupCodes(user_id: string) {
+    const { codes, hashes } = makeBackupCodes();
+    await this.prisma.user.update({ where: { id: user_id }, data: { two_factor_backup_codes: hashes } });
+    return codes;
+  }
+
   async enable2FA(user_id: string) {
     const user = await this.prisma.user.update({
       where: { id: user_id },
@@ -737,7 +760,7 @@ export class UserRepository {
   async disable2FA(user_id: string) {
     const user = await this.prisma.user.update({
       where: { id: user_id },
-      data: { is_two_factor_enabled: 0, two_factor_secret: null },
+      data: { is_two_factor_enabled: 0, two_factor_secret: null, two_factor_backup_codes: [] },
     });
     return user;
   }

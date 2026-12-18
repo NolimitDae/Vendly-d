@@ -7,6 +7,8 @@ import { toast } from "react-toastify";
 import { Loader2 } from "lucide-react";
 import { AuthService } from "@/service/auth/auth.service";
 import { saveSession } from "@/lib/session";
+import CodeInput from "@/components/twofa/CodeInput";
+import { codeReady } from "@/lib/twofaCode";
 
 /** The website's Google OAuth client ID (public, set at build time). Without it the Google button isn't shown. */
 export const googleClientId = () => process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -220,16 +222,14 @@ export default function SocialSignIn() {
       {step === "code" && pending && (
         <div className="rounded-2xl border border-borderColor p-4 space-y-3">
           <p className="text-sm text-gray-900 dark:text-white">Enter the 6-digit code from your authenticator app.</p>
-          <input
+          <CodeInput
             value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            inputMode="numeric"
-            aria-label="Authenticator code"
+            onChange={setCode}
             className="w-full rounded-xl border border-borderColor bg-transparent px-3 py-2 text-center tracking-[0.4em]"
           />
           <button
             type="button"
-            disabled={code.length !== 6 || busy}
+            disabled={!codeReady(code) || busy}
             onClick={() => send(pending, { token: code })}
             className="w-full gradient-bg text-white rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50"
           >

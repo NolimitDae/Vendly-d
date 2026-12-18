@@ -41,18 +41,22 @@ export default function SignIn({ navigation }: NativeStackScreenProps<AuthStackP
   // two-factor sign-in: after the password, the API asks for the code from the authenticator app
   const [needsCode, setNeedsCode] = useState(false);
   const [code, setCode] = useState('');
+  // a one-time backup code ("k7m2q-x9p4t") instead of the app's 6 digits, for a lost or new phone
+  const [backup, setBackup] = useState(false);
+  const codeReady = /^\d{6}$/.test(code) || /^[a-z0-9]{10}$/.test(code.replace(/-/g, ''));
   // the same code step after Google / Apple, which is checked again with the code
   const [social, setSocial] = useState<SocialPending | null>(null);
 
   const backToSignIn = () => {
     setNeedsCode(false);
     setCode('');
+    setBackup(false);
     setSocial(null);
   };
 
   const submit = async () => {
     if (!social && (!email.trim() || !password)) return Alert.alert('Missing details', 'Enter your email and password.');
-    if (needsCode && code.length !== 6) return Alert.alert('Verification code', 'Enter the 6-digit code from your authenticator app.');
+    if (needsCode && !codeReady) return Alert.alert('Verification code', backup ? 'Enter one of your backup codes.' : 'Enter the 6-digit code from your authenticator app.');
     setLoading(true);
     try {
       if (social) await socialSignIn(social, login, undefined, undefined, code);
@@ -67,7 +71,7 @@ export default function SignIn({ navigation }: NativeStackScreenProps<AuthStackP
         setNeedsCode(true);
       } else if (needsCode && msg === 'Invalid token') {
         setCode('');
-        Alert.alert('Wrong code', 'That code didn’t work. Check your authenticator app and try again.');
+        Alert.alert('Wrong code', backup ? 'That backup code didn’t work. Each one works only once.' : 'That code didn’t work. Check your authenticator app and try again.');
       } else if (/verify your email/i.test(msg)) {
         // Unverified accounts can't log in: send them to the code screen with a fresh code.
         api.post('/auth/resend-verification-email', { email: email.trim() }).catch(() => {});
@@ -92,20 +96,50 @@ export default function SignIn({ navigation }: NativeStackScreenProps<AuthStackP
           {needsCode ? (
             <View style={{ gap: 16 }}>
               <Text style={s.codeTitle}>Two-factor authentication</Text>
-              <Text style={ui.muted}>Enter the 6-digit code from your authenticator app.</Text>
-              <Field
-                label="Verification code"
-                placeholder="000000"
-                value={code}
-                onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-                keyboardType="number-pad"
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
-                maxLength={6}
-                autoFocus
-                onSubmitEditing={submit}
-              />
-              <GradientButton title="Verify & sign in" onPress={submit} loading={loading} disabled={code.length !== 6} style={{ marginTop: 12 }} />
+              <Text style={ui.muted}>
+                {backup ? 'Enter one of the backup codes you saved when you turned on two-step login. Each works once.' : 'Enter the 6-digit code from your authenticator app.'}
+              </Text>
+              {backup ? (
+                <Field
+                  key="backup"
+                  label="Backup code"
+                  placeholder="xxxxx-xxxxx"
+                  value={code}
+                  onChangeText={(t) => setCode(t.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 11))}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  maxLength={11}
+                  autoFocus
+                  onSubmitEditing={submit}
+                />
+              ) : (
+                <Field
+                  key="app"
+                  label="Verification code"
+                  placeholder="000000"
+                  value={code}
+                  onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  textContentType="oneTimeCode"
+                  maxLength={6}
+                  autoFocus
+                  onSubmitEditing={submit}
+                />
+              )}
+              <Pressable
+                onPress={() => {
+                  setBackup(!backup);
+                  setCode('');
+                }}
+                accessibilityRole="button"
+                hitSlop={8}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                <Text style={ui.link}>{backup ? 'Use the code from my authenticator app' : 'Lost your phone? Use a backup code'}</Text>
+              </Pressable>
+              <GradientButton title="Verify & sign in" onPress={submit} loading={loading} disabled={!codeReady} style={{ marginTop: 12 }} />
               <Pressable onPress={backToSignIn} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', marginTop: 8 }}>
                 <Text style={ui.link}>Back to sign in</Text>
               </Pressable>

@@ -89,7 +89,8 @@ export class SocialAuthService {
     // (not on an unverified account: that two-step sign-in is dropped below)
     if (user.is_two_factor_enabled && !unverifiedLink) {
       if (!dto.token) throw new UnauthorizedException('Token is required');
-      if (!(await this.users.verify2FA(user.id, dto.token))) throw new UnauthorizedException('Invalid token');
+      // the authenticator app's code, or a backup code (used up)
+      if (!(await this.users.verifyLoginCode(user.id, dto.token))) throw new UnauthorizedException('Invalid token');
     }
     if (unverifiedLink) await this.dropUnverifiedSignIn(user.id);
     if (linkExisting) await this.link(user.id, id);

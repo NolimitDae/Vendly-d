@@ -21,6 +21,11 @@ export const TwoFAService = {
   enable: async (token: string) =>
     Fetch.post("/auth/enable-2fa", { token }, authHeaders()),
 
+  // a new set of backup codes (the old ones stop working); needs the app's current code
+  regenerateBackupCodes: async (token: string) =>
+    Fetch.post("/auth/2fa-backup-codes", { token }, authHeaders()),
+
+  // the app's code or a backup code
   disable: async (token: string) =>
     Fetch.post("/auth/disable-2fa", { token }, authHeaders()),
 };

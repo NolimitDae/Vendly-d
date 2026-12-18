@@ -16,6 +16,8 @@ import { AuthService } from "@/service/auth/auth.service";
 import { CookieHelper } from "@/helper/cookie.helper";
 import { toast } from "react-toastify";
 import { ShieldCheck } from "lucide-react";
+import CodeInput from "@/components/twofa/CodeInput";
+import { codeReady } from "@/lib/twofaCode";
 
 type FormValues = {
   email: string;
@@ -83,8 +85,8 @@ const LoginForm = () => {
   };
 
   const onSubmit2FA = async () => {
-    if (!pendingCredentials || twoFACode.length !== 6) {
-      toast.error("Enter the 6-digit code from your authenticator app");
+    if (!pendingCredentials || !codeReady(twoFACode)) {
+      toast.error("Enter the 6-digit code from your authenticator app, or a backup code");
       return;
     }
     setLoading(true);
@@ -123,14 +125,9 @@ const LoginForm = () => {
           <label className="text-xs font-medium text-gray-500 dark:text-gray-400 block mb-1.5">
             Verification code
           </label>
-          <input
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={6}
+          <CodeInput
             value={twoFACode}
-            onChange={(e) => setTwoFACode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="000000"
+            onChange={setTwoFACode}
             className="w-full px-4 py-3 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-center text-2xl tracking-[0.5em] font-mono focus:outline-none focus:ring-2 focus:ring-primary"
             autoFocus
           />
@@ -143,7 +140,7 @@ const LoginForm = () => {
           rounded="2xl"
           fullWidth
           height="lg"
-          disabled={twoFACode.length !== 6 || loading}
+          disabled={!codeReady(twoFACode) || loading}
           onClick={onSubmit2FA}
         >
           {loading ? "Verifying…" : "Verify & Log in"}

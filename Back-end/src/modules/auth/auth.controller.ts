@@ -999,6 +999,17 @@ export class AuthController {
   }
 
   @ApiOperation({
+    summary: 'Make new 2FA backup codes',
+    description: 'Replaces the backup codes (the old ones stop working). Needs a current code from the authenticator app (`token`).',
+  })
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ short: { limit: 5, ttl: 60000 } })
+  @Post('2fa-backup-codes')
+  async regenerateBackupCodes(@Req() req: Request, @Body() data: TokenBodyDto = {}) {
+    return this.authService.regenerateBackupCodes(req.user.userId, data?.token);
+  }
+
+  @ApiOperation({
     summary: 'Disable 2FA',
     description:
       'Disables Two-Factor Authentication for the authenticated user. Needs a current code from the authenticator app (`token`).',
