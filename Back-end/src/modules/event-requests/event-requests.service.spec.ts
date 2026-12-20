@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { EventRequestsService, MAX_OPEN_PER_CUSTOMER } from './event-requests.service';
 
 jest.mock('src/modules/geo/geo', () => ({ ...jest.requireActual('src/modules/geo/geo'), geocode: jest.fn().mockResolvedValue(null) }));
-jest.mock('src/modules/chat/safety/block', () => ({ assertCanMessage: jest.fn().mockResolvedValue(undefined) }));
+jest.mock('src/modules/chat/safety/block', () => ({ ...jest.requireActual('src/modules/chat/safety/block'), assertCanMessage: jest.fn().mockResolvedValue(undefined) }));
 
 const NOW = new Date('2027-01-01T12:00:00Z');
 const IN_A_MONTH = '2027-02-01T00:00:00Z';
@@ -18,6 +18,7 @@ function setup() {
     },
     vendorListing: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn() },
     conversation: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }), create: jest.fn(), updateMany: jest.fn() },
+    userBlock: { findMany: jest.fn().mockResolvedValue([]) },
     eventRequestResponse: { create: jest.fn().mockResolvedValue({ id: 'resp1' }), update: jest.fn(), delete: jest.fn().mockResolvedValue({}) },
   };
   const chat: any = { createQuote: jest.fn().mockResolvedValue({ success: true, data: { quote: { id: 'q1' } } }) };
@@ -54,6 +55,30 @@ describe('EventRequestsService.create', () => {
     await new Promise((r) => setImmediate(r));
     expect(push.sendToUser).toHaveBeenCalledTimes(1);
     expect(push.sendToUser.mock.calls[0][0]).toBe('v1');
+  });
+});
+
+describe('EventRequestsService blocks', () => {
+  it('does not tell a vendor the customer blocked', async () => {
+    const { service, prisma, push } = setup();
+    prisma.userBlock.findMany.mockResolvedValue([{ blocker_id: 'cust', blocked_id: 'v1' }]);
+    prisma.vendorListing.findMany.mockResolvedValue([
+      { vendor_id: 'v1', location: 'Austin, TX', lat: null, lng: null, service_radius_miles: null },
+      { vendor_id: 'v2', location: 'Austin, TX', lat: null, lng: null, service_radius_miles: null },
+    ]);
+    await service.create('cust', valid, NOW);
+    await new Promise((r) => setImmediate(r));
+    expect(push.sendToUser.mock.calls.map((c: any[]) => c[0])).toEqual(['v2']);
+  });
+
+  it('hides requests from a customer who blocked the vendor', async () => {
+    const { service, prisma } = setup();
+    prisma.userBlock.findMany.mockResolvedValue([{ blocker_id: 'cust', blocked_id: 'v1' }]);
+    prisma.vendorListing.findMany.mockResolvedValue([{ id: 'l1', title: 'DJ night', price: 500, category_id: 'cat', location: 'Austin, TX', lat: null, lng: null, service_radius_miles: null }]);
+    prisma.eventRequest.findMany.mockResolvedValue([
+      { id: 'r1', customer_id: 'cust', created_at: NOW, category_id: 'cat', location: 'Austin', lat: null, lng: null, event_date: new Date(IN_A_MONTH), budget: null, guests: null, details: 'x'.repeat(20), status: 'OPEN', category: { name: 'DJ' }, customer: { first_name: 'Sam' }, responses: [] },
+    ]);
+    expect((await service.forVendor('v1', NOW)).data).toEqual([]);
   });
 });
 
@@ -97,8 +122,8 @@ describe('EventRequestsService.forVendor', () => {
     const { service, prisma } = setup();
     prisma.vendorListing.findMany.mockResolvedValue([{ id: 'l1', title: 'DJ night', price: 500, category_id: 'cat', location: 'Austin, TX', lat: null, lng: null, service_radius_miles: null }]);
     prisma.eventRequest.findMany.mockResolvedValue([
-      { id: 'r1', created_at: NOW, category_id: 'cat', location: 'Austin', lat: null, lng: null, event_date: new Date(IN_A_MONTH), budget: null, guests: null, details: 'x'.repeat(20), status: 'OPEN', category: { name: 'DJ' }, customer: { first_name: 'Sam' }, responses: [] },
-      { id: 'r2', created_at: NOW, category_id: 'cat', location: 'Houston', lat: null, lng: null, event_date: new Date(IN_A_MONTH), budget: null, guests: null, details: 'x'.repeat(20), status: 'OPEN', category: { name: 'DJ' }, customer: { first_name: 'Al' }, responses: [] },
+      { id: 'r1', customer_id: 'cust', created_at: NOW, category_id: 'cat', location: 'Austin', lat: null, lng: null, event_date: new Date(IN_A_MONTH), budget: null, guests: null, details: 'x'.repeat(20), status: 'OPEN', category: { name: 'DJ' }, customer: { first_name: 'Sam' }, responses: [] },
+      { id: 'r2', customer_id: 'c2', created_at: NOW, category_id: 'cat', location: 'Houston', lat: null, lng: null, event_date: new Date(IN_A_MONTH), budget: null, guests: null, details: 'x'.repeat(20), status: 'OPEN', category: { name: 'DJ' }, customer: { first_name: 'Al' }, responses: [] },
     ]);
     const res = await service.forVendor('v1', NOW);
     expect(res.data).toHaveLength(1);

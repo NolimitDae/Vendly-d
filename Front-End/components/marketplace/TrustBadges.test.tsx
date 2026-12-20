@@ -15,6 +15,6 @@ describe("TrustBadges", () => {
 
   it("explains booking protection", () => {
     render(<BookingProtection />);
-    expect(screen.getByText(/Vendly holds your payment/)).toBeInTheDocument();
+    expect(screen.getByText(/You pay through Vendly/)).toBeInTheDocument();
   });
 });

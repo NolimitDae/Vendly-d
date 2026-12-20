@@ -2,7 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, NotFoundException 
 import { ListingStatus } from 'prisma/generated/enums';
 import { geocode } from 'src/modules/geo/geo';
 import { ChatExtrasService } from 'src/modules/chat/extras/chat-extras.service';
-import { assertCanMessage } from 'src/modules/chat/safety/block';
+import { assertCanMessage, blockSets } from 'src/modules/chat/safety/block';
 import { PushService } from 'src/modules/push/push.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { listingServes } from './match';
@@ -57,7 +57,8 @@ export class EventRequestsService {
 
     const category = await this.prisma.serviceCategory.findUnique({ where: { id: dto.category_id }, select: { id: true, name: true } });
     if (!category) throw new BadRequestException('Pick what kind of vendor you need.');
-    const open = await this.prisma.eventRequest.count({ where: { customer_id: customerId, status: 'OPEN' } });
+    // requests for events already past don't count against the limit
+    const open = await this.prisma.eventRequest.count({ where: { customer_id: customerId, status: 'OPEN', event_date: { gte: new Date(now.getTime() - DAY) } } });
     if (open >= MAX_OPEN_PER_CUSTOMER) throw new BadRequestException(`You can have ${MAX_OPEN_PER_CUSTOMER} open requests at once. Close one first.`);
 
     const spot = await this.place(location);
@@ -75,7 +76,11 @@ export class EventRequestsService {
       where: { category_id: request.category_id, status: ListingStatus.ACTIVE, deleted_at: null, vendor_id: { not: customerId } },
       select: { vendor_id: true, location: true, lat: true, lng: true, service_radius_miles: true },
     });
-    const vendors = [...new Set(listings.filter((l) => listingServes(l, request)).map((l) => l.vendor_id))].slice(0, MAX_PUSHES);
+    // nobody the customer blocked, or who blocked them, hears about it
+    const { blockedByMe, blockedMe } = await blockSets(this.prisma, customerId);
+    const vendors = [...new Set(listings.filter((l) => listingServes(l, request)).map((l) => l.vendor_id))]
+      .filter((v) => !blockedByMe.has(v) && !blockedMe.has(v))
+      .slice(0, MAX_PUSHES);
     for (const vendorId of vendors) {
       void this.push.sendToUser(
         vendorId,
@@ -171,7 +176,10 @@ export class EventRequestsService {
         responses: { select: { vendor_id: true } },
       },
     });
+    // requests from anyone the vendor blocked, or who blocked the vendor, stay hidden
+    const { blockedByMe, blockedMe } = await blockSets(this.prisma, vendorId);
     const data = rows
+      .filter((r) => !blockedByMe.has(r.customer_id) && !blockedMe.has(r.customer_id))
       .map((r) => {
         const mine = listings.filter((l) => l.category_id === r.category_id && listingServes(l, r));
         if (!mine.length) return null;

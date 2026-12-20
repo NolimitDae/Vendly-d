@@ -36,14 +36,14 @@ export function TrustBadges({ trust, className }: { trust?: VendorTrust | null; 
   );
 }
 
-/** How Vendly protects a customer's payment. Matches the real flow: the payment is held until the booking is done. */
+/** How Vendly protects a customer's payment. Kept to what the flow guarantees: a vendor cancelling refunds everything, a no-show is reported and reviewed (a deposit can go to the vendor early, so no "held until done"). */
 export function BookingProtection({ className }: { className?: string }) {
   return (
     <div className={cn("flex gap-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-900/20 p-3 text-xs text-gray-600 dark:text-gray-300", className)}>
       <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-300 mt-0.5" aria-hidden />
       <p>
-        <span className="font-semibold text-gray-900 dark:text-white">Booking protection.</span> Vendly holds your payment and only pays the
-        vendor once your booking is done. If the vendor cancels or doesn&apos;t show up, you get your money back.
+        <span className="font-semibold text-gray-900 dark:text-white">Booking protection.</span> You pay through Vendly, not straight to the
+        vendor. If the vendor cancels, you get everything back. If they don&apos;t show up, report a problem and Vendly steps in.
       </p>
     </div>
   );

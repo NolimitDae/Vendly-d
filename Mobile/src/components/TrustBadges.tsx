@@ -25,14 +25,14 @@ export default function TrustBadges({ trust, style }: { trust?: VendorTrust | nu
   );
 }
 
-/** How Vendly protects a customer's payment: held until the booking is done. */
+/** How Vendly protects a customer's payment: a vendor cancelling refunds everything; a no-show is reported and reviewed. */
 export function BookingProtection({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[s.protect, style]}>
       <Ionicons name="shield-checkmark-outline" size={18} color="#6EE7B7" />
       <Text style={s.protectText}>
         <Text style={{ fontFamily: FONTS.bold, color: '#fff' }}>Booking protection. </Text>
-        Vendly holds your payment and only pays the vendor once your booking is done. If the vendor cancels or doesn’t show up, you get your money back.
+        You pay through Vendly, not straight to the vendor. If the vendor cancels, you get everything back. If they don’t show up, report a problem and Vendly steps in.
       </Text>
     </View>
   );
