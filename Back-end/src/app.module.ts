@@ -42,6 +42,7 @@ import { ReviewModule } from './modules/review/review.module';
 import { EventPlannerModule } from './modules/event-planner/event-planner.module';
 import { SavedListingsModule } from './modules/saved-listings/saved-listings.module';
 import { SavedVendorsModule } from './modules/saved-vendors/saved-vendors.module';
+import { EventRequestsModule } from './modules/event-requests/event-requests.module';
 import { EventsModule } from './modules/events/events.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
 
@@ -105,6 +106,7 @@ import { SubscriptionsModule } from './modules/subscriptions/subscriptions.modul
     EventPlannerModule,
     SavedListingsModule,
     SavedVendorsModule,
+    EventRequestsModule,
     EventsModule,
     SubscriptionsModule,
     ContractsModule,

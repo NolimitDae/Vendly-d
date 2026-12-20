@@ -68,6 +68,16 @@ export interface Listing {
   reviews?: { id: string; rating: number; comment?: string | null; created_at: string; author?: { id: string; name: string; avatar_url?: string | null } | null }[];
   /** a test vendor's package (Admin → Settings → Test vendors): shown with a "Test" badge */
   is_test?: boolean;
+  /** ID checked by Vendly, and how fast the vendor usually replies */
+  trust?: VendorTrust | null;
+}
+
+export interface VendorTrust {
+  id_verified?: boolean;
+  reply_minutes?: number | null;
+  reply_rate?: number | null;
+  /** "within an hour", "within a few hours", ... */
+  reply_time_label?: string | null;
 }
 
 export interface Category {
@@ -95,6 +105,8 @@ export interface VendorProfile {
   /** social accounts as full links */
   socials?: SocialLinksData | null;
   _count?: { vendorListings: number; receivedReviews: number };
+  /** ID checked by Vendly, and how fast the vendor usually replies */
+  trust?: VendorTrust | null;
 }
 
 export interface SearchParams {

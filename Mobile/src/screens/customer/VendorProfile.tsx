@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSavedVendors } from '../../hooks/useSavedVendors';
 import Sheet from '../../components/Sheet';
 import TestBadge from '../../components/TestBadge';
+import TrustBadges from '../../components/TrustBadges';
 import SocialLinks from '../../components/SocialLinks';
 import { EventToolsService, MAX_TEAM_SIZE, type TeamVendor, type VendorTeam } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
@@ -100,6 +101,7 @@ export default function VendorProfile({ navigation, route }: NativeStackScreenPr
             <Text style={[s.h1, { flex: 1 }]}>{name}</Text>
             {vendor.is_test && <TestBadge />}
           </View>
+          <TrustBadges trust={vendor.trust} />
           <View style={s.rowBetween}>
             <View style={s.meta}>
               <Ionicons name="pricetag-outline" size={16} color="#fff" />

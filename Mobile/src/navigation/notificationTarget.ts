@@ -39,6 +39,9 @@ export function notificationTarget(
       if (planner) return { tab: 'HomeTab', screen: 'EventDetail', params: { eventId: id, eventName: '' } };
       return { tab: vendor ? 'BookingsTab' : 'ProfileTab', screen: 'EventShared', params: { eventId: id, ...section } };
     }
+    case 'event_request':
+      // a customer near the vendor asked for quotes
+      return vendor ? { tab: 'ProfileTab', screen: 'QuoteRequests' } : { tab: 'ProfileTab', screen: 'EventRequests' };
     case 'identity':
       // ID check reviewed: approved opens role switching, rejected opens the upload again
       return { tab: 'ProfileTab', screen: n.status === 'REJECTED' ? 'VerifyIdentity' : 'SwitchRole' };

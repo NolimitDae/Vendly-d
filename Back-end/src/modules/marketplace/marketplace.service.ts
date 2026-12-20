@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { vendorTrust } from './vendor-trust';
 import { MAX_SERVICE_RADIUS, boundingBox, geocode, milesBetween, withoutPosition } from 'src/modules/geo/geo';
 import { bookingNeeds } from 'src/modules/booking/booking-place';
 import { travelSummary } from 'src/modules/booking/travel-fee';
@@ -284,6 +285,7 @@ export class MarketplaceService {
             name: true,
             created_at: true,
             is_test: true,
+            id_verified_at: true,
             vendorProfile: {
               select: {
                 business_name: true,
@@ -311,9 +313,10 @@ export class MarketplaceService {
 
     if (!listing) throw new NotFoundException('Listing not found');
 
-    const [avgRatings, cancellationPolicy] = await Promise.all([
+    const [avgRatings, cancellationPolicy, trust] = await Promise.all([
       this.getAverageRatings([listing.id]),
       this.cancellationPolicyFor(listing.vendor_id, listing.id, listing.category_id).catch(() => null),
+      vendorTrust(this.prisma, listing.vendor_id, listing.vendor?.id_verified_at),
     ]);
 
     const workingHours = readWorkingHours(listing.vendor?.vendorProfile?.working_hours);
@@ -329,6 +332,8 @@ export class MarketplaceService {
         cancellation_policy: cancellationPolicy,
         // the delivery / travel fee rates (null: none), so customers see them before booking (booking/travel-fee.ts)
         travel_fee: travelSummary(listing),
+        // ID checked by Vendly, and how fast the vendor usually replies (vendor-trust.ts)
+        trust,
       },
     };
   }
@@ -461,6 +466,7 @@ export class MarketplaceService {
         location: true,
         created_at: true,
         is_test: true,
+        id_verified_at: true,
         vendorProfile: {
           select: {
             business_name: true,
@@ -491,15 +497,16 @@ export class MarketplaceService {
 
     if (!vendor) throw new NotFoundException('Vendor not found');
 
-    const avgRating = await this.prisma.review.aggregate({
-      where: { vendor_id: vendor.id, deleted_at: null },
-      _avg: { rating: true },
-    });
+    const [avgRating, trust] = await Promise.all([
+      this.prisma.review.aggregate({ where: { vendor_id: vendor.id, deleted_at: null }, _avg: { rating: true } }),
+      vendorTrust(this.prisma, vendor.id, vendor.id_verified_at),
+    ]);
 
+    const { id_verified_at: _verifiedAt, ...shown } = vendor;
     return {
       success: true,
       data: {
-        ...vendor,
+        ...shown,
         handle: vendor.vendorProfile?.handle ?? null,
         banner_url: shopImageUrl(vendor.vendorProfile?.banner),
         logo_url: shopImageUrl(vendor.vendorProfile?.logo),
@@ -508,6 +515,7 @@ export class MarketplaceService {
         // the shop logo, never the vendor's personal photo (avatar_url kept for older apps)
         avatar_url: vendorPicture(vendor),
         avg_rating: avgRating._avg.rating,
+        trust,
         vendorListings: vendor.vendorListings.map((l) => ({
           ...this.formatListingCard(l),
           is_test: vendor.is_test,
@@ -643,6 +651,8 @@ export class MarketplaceService {
   private formatFullListing(listing: any) {
     const { add_ons: links, option_groups: groups, ...rest } = listing;
     const offered = ((links ?? []) as any[]).map((l) => formatAddOn(l.add_on));
+    // the trust badge carries whether the ID was checked; the date itself stays private
+    if (rest.vendor) rest.vendor = (({ id_verified_at: _v, ...v }) => v)(rest.vendor);
     const formatted = {
       ...this.formatListingCard(rest),
       // extras customers can pick when booking, and fees the vendor may charge after the job (shown up front)

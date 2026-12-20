@@ -18,6 +18,7 @@ import { noticeLine } from '../../utils/packageDetails';
 import { depositRuleText, isDepositPlan } from '../../utils/bookingStatus';
 import { usePaymentSettings } from '../../hooks/usePaymentSettings';
 import TestBadge from '../../components/TestBadge';
+import TrustBadges, { BookingProtection } from '../../components/TrustBadges';
 import { DosDontsList } from '../../components/listing/DosDonts';
 import { listingLink, shareLink } from '../../utils/share';
 import { useContentWidth } from '../../hooks/useContentWidth';
@@ -277,10 +278,12 @@ export default function ListingDetail({ navigation, route }: NativeStackScreenPr
             </View>
             <View style={{ flex: 1 }}>
               <Text style={s.vendorName}>{vendor}</Text>
+              <TrustBadges trust={listing.trust} style={{ marginVertical: 4 }} />
               <Text style={s.muted}>View vendor profile</Text>
             </View>
             <Ionicons name="chevron-forward" size={22} color="#fff" />
           </Pressable>
+          {!isMine && <BookingProtection />}
         </View>
       </ScrollView>
 

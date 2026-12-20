@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingProtection } from "@/components/marketplace/TrustBadges";
 import { useEffect, useState } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -692,6 +693,7 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
             <p className="text-xs text-gray-500 dark:text-gray-400">
               Next you&apos;ll review and sign the vendor&apos;s contract. Your card is charged only after the vendor accepts and signs.
             </p>
+            <BookingProtection />
 
             <div className="flex gap-3 pt-2">
               <button

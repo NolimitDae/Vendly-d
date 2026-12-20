@@ -18,6 +18,7 @@ import {
   User,
   X,
   type LucideIcon,
+  Megaphone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFeature, useFeatureOptIn } from "@/hooks/useFeature";
@@ -34,6 +35,7 @@ export function vendorNavItems({ rentals, plans }: { rentals: boolean; plans: bo
     { label: "Dashboard", href: "/vendor", icon: LayoutDashboard },
     { label: "Bookings", href: "/vendor/bookings", icon: BookOpen },
     { label: "Packages", href: "/vendor/listings", icon: Store },
+    { label: "Quote requests", href: "/vendor/requests", icon: Megaphone },
     ...(rentals ? [{ label: "Rentals", href: "/vendor/rentals", icon: Package }] : []),
     { label: "Earnings", href: "/vendor/earnings", icon: TrendingUp },
     { label: "Contracts", href: "/vendor/contracts", icon: FileSignature },

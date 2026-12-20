@@ -1,5 +1,6 @@
 "use client";
 
+import { BookingProtection, TrustBadges, type VendorTrust } from "@/components/marketplace/TrustBadges";
 import { isLoggedIn as hasSession } from "@/lib/session";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -90,6 +91,8 @@ interface Listing {
   };
   reviews?: unknown[];
   _count?: { reviews: number; bookings: number };
+  /** ID check and usual reply time */
+  trust?: VendorTrust | null;
   /** a test vendor's package (Admin → Settings → Test vendors) */
   is_test?: boolean;
 }
@@ -606,6 +609,7 @@ export default function ListingDetailPage() {
                   Log in to Book
                 </Link>
               )}
+              <BookingProtection className="mt-4" />
             </div>
 
             {/* Vendor card */}
@@ -637,6 +641,7 @@ export default function ListingDetailPage() {
                     </p>
                   </div>
                 </div>
+                <TrustBadges trust={listing.trust} className="mt-3" />
 
                 {listing.vendor.vendorProfile?.about_me && (
                   <p className="mt-3 text-sm text-gray-600 dark:text-gray-300 line-clamp-3">

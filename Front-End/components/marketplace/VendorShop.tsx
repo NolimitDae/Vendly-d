@@ -12,6 +12,7 @@ import TestBadge from "@/components/marketplace/TestBadge";
 import ShareButton from "@/components/marketplace/ShareButton";
 import SaveVendorButton from "@/components/marketplace/SaveVendorButton";
 import SocialLinks, { type SocialLinksData } from "@/components/marketplace/SocialLinks";
+import { TrustBadges, type VendorTrust } from "@/components/marketplace/TrustBadges";
 import { ShopPageSkeleton } from "@/components/marketplace/PageSkeletons";
 import PhotoViewer from "@/components/shared/PhotoViewer";
 
@@ -37,6 +38,8 @@ export interface VendorShopData {
     category?: { name: string } | null;
   }[];
   _count?: { vendorListings?: number; receivedReviews?: number };
+  /** ID check and usual reply time */
+  trust?: VendorTrust | null;
 }
 
 /** The public address of a vendor's shop: vendlymarketplace.com/v/<handle>. */
@@ -140,6 +143,7 @@ export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
                 {profile?.business_name && vendor.name !== profile.business_name && (
                   <p className="text-sm text-gray-500 mt-0.5 dark:text-gray-400">{vendor.name}</p>
                 )}
+                <TrustBadges trust={vendor.trust} className="mt-2" />
               </div>
 
               <AddToTeamButton vendor={{ id: vendor.id, name: displayName, avatar_url: mark ?? null, category: listings[0]?.category?.name ?? null }} />

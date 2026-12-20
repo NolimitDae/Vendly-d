@@ -32,6 +32,7 @@ export default function CustomerProfile() {
       title: 'Personal Info',
       items: [
         { icon: 'person-outline', label: 'Profile', onPress: () => nav.navigate('EditProfile') },
+        { icon: 'megaphone-outline', label: 'Get quotes from vendors', onPress: () => nav.navigate('EventRequests') },
         { icon: 'heart-outline', label: 'Favorites', onPress: () => nav.navigate('Favorites') },
         { icon: 'wallet-outline', label: 'Payments & Payouts', onPress: () => nav.navigate('PaymentMethods') },
         { icon: 'sparkles-outline', label: 'Events shared with me', onPress: () => nav.navigate('SharedEvents') },

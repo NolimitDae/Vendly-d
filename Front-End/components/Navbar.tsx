@@ -8,7 +8,7 @@ import { HiOutlineMenu, HiX } from "react-icons/hi";
 import Image from "next/image";
 import Logo from "@/components/brand/Logo";
 import { nav, VENDOR_SIGNUP_HREF } from "@/components/landing/content";
-import { ClipboardList, FileSignature, Package, LogOut, LayoutDashboard, ShoppingBag, Calendar, BookOpen, Store, Heart, Bell, Check, MessageSquare, Wallet, TrendingUp, CreditCard, Settings, Repeat, PlusSquare, Receipt, Star, Tag } from "lucide-react";
+import { ClipboardList, FileSignature, Package, LogOut, LayoutDashboard, ShoppingBag, Calendar, BookOpen, Store, Heart, Bell, Check, MessageSquare, Wallet, TrendingUp, CreditCard, Settings, Repeat, PlusSquare, Receipt, Star, Tag, Megaphone } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import Container from "@/app/_components/Container";
@@ -312,6 +312,14 @@ export default function Navbar() {
                         <BookOpen className="w-4 h-4" />
                         My Bookings
                       </Link>
+                      <Link
+                        href="/vendor/requests"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                      >
+                        <Megaphone className="w-4 h-4" />
+                        Quote requests
+                      </Link>
                       {rentalsOn && <Link
                         href="/vendor/rentals"
                         onClick={() => setUserMenuOpen(false)}
@@ -409,6 +417,14 @@ export default function Navbar() {
                       >
                         <ShoppingBag className="w-4 h-4" />
                         My Bookings
+                      </Link>
+                      <Link
+                        href="/requests"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                      >
+                        <Megaphone className="w-4 h-4" />
+                        Get quotes
                       </Link>
                       <Link
                         href="/favorites"
@@ -599,6 +615,14 @@ export default function Navbar() {
                       My Profile
                     </Link>
                     <Link
+                      href="/vendor/requests"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                    >
+                      <Megaphone className="w-4 h-4" />
+                      Quote requests
+                    </Link>
+                    <Link
                       href="/vendor/earnings"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -669,14 +693,24 @@ export default function Navbar() {
                   My Bookings
                 </Link>
                 {(user.type === "CLIENT" || user.type === "CUSTOMER") && (
-                  <Link
-                    href="/favorites"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  >
-                    <Heart className="w-4 h-4" />
-                    Favorites
-                  </Link>
+                  <>
+                    <Link
+                      href="/requests"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                    >
+                      <Megaphone className="w-4 h-4" />
+                      Get quotes
+                    </Link>
+                    <Link
+                      href="/favorites"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
+                    >
+                      <Heart className="w-4 h-4" />
+                      Favorites
+                    </Link>
+                  </>
                 )}
                 {(user.type === "CLIENT" || user.type === "CUSTOMER" || user.type === "VENDOR") && (
                   <Link

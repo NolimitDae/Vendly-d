@@ -8,6 +8,7 @@ import { BrandGradient, Card, GradientButton, ScreenHeader } from '../../compone
 import SignContractView from '../../components/contracts/SignContractView';
 import { DARK, FONTS } from '../../constants/colors';
 import AddCardSheet from '../../components/AddCardSheet';
+import { BookingProtection } from '../../components/TrustBadges';
 import AddBankSheet from '../../components/AddBankSheet';
 import { InspirationPhotosPicker, type PickedPhoto } from '../../components/booking/InspirationPhotos';
 import { CardRow } from './PaymentMethods';
@@ -364,6 +365,7 @@ export default function BookingSummary({ navigation, route }: NativeStackScreenP
           )}
         </Card>
         )}
+        <BookingProtection />
         <AddCardSheet visible={addingCard} onClose={() => setAddingCard(false)} onSaved={(id) => { setCard(id); loadCards().then(setCards).catch(() => {}); }} />
         <AddBankSheet visible={addingBank} onClose={() => setAddingBank(false)} onSaved={(id) => { setCard(id); loadCards().then(setCards).catch(() => {}); }} />
       </ScrollView>

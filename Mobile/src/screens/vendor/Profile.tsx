@@ -44,6 +44,7 @@ export default function VendorProfile() {
       ],
     },
     { title: 'Manage Requests', items: [
+      { icon: 'megaphone-outline', label: 'Quote requests', onPress: () => nav.navigate('QuoteRequests') },
       { icon: 'mail-unread-outline', label: 'Inbox', onPress: () => (nav as any).navigate('Inbox') },
       { icon: 'notifications-outline', label: 'Notification settings', onPress: () => nav.navigate('Notifications') },
       { icon: 'mail-outline', label: 'Contact support', onPress: () => contactSupport() },

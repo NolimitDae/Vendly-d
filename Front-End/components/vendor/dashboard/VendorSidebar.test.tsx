@@ -42,7 +42,7 @@ describe("VendorSidebar", () => {
     mockPath = "/vendor/earnings";
     render(<VendorSidebar />);
     const links = desktopMenu().getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Dashboard", "Bookings", "Packages", "Rentals", "Earnings", "Contracts", "Add-ons", "Fees", "Reviews", "Profile"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Dashboard", "Bookings", "Packages", "Quote requests", "Rentals", "Earnings", "Contracts", "Add-ons", "Fees", "Reviews", "Profile"]);
     expect(desktopMenu().getByRole("link", { name: "Earnings" })).toHaveAttribute("aria-current", "page");
     expect(desktopMenu().getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current");
   });

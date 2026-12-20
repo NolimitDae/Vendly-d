@@ -227,6 +227,9 @@ model User {
 
   // --- Vendor Profile ---
   vendorProfile VendorProfile? @relation("UserToVendorProfile")
+  // events a customer posted for vendors to quote on, and the vendors' answers
+  eventRequests         EventRequest[]         @relation("EventRequestCustomer")
+  eventRequestResponses EventRequestResponse[] @relation("EventRequestVendor")
   identityVerifications IdentityVerification[] @relation("IdentityVerificationUser")
 
   // --- Conversation & Messaging ---
@@ -453,6 +456,7 @@ model ServiceCategory {
 
   // Relationships with  service
   services       Service[]            @relation("ServiceCategoryRelation")
+  event_requests EventRequest[]
   default_payment_plan PaymentPlan?
   // overrides the platform Vendly Protection fee percent for this category
   fee_percent          Decimal?     @db.Decimal(5, 2)
@@ -2162,4 +2166,52 @@ model Chargeback {
 
   @@index([booking_id])
   @@map("chargebacks")
+}
+
+/**
+ * A customer describes their event (what, where, when, budget) and vendors in that category nearby send a
+ * quote for free. Each answer opens the usual 1:1 chat with a quote card, so booking works as from any quote.
+ */
+model EventRequest {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  customer_id String
+  customer    User            @relation("EventRequestCustomer", fields: [customer_id], references: [id], onDelete: Cascade)
+  category_id String
+  category    ServiceCategory @relation(fields: [category_id], references: [id])
+
+  // "Smyrna, DE" (city and state), placed on the map to find vendors who serve it
+  location   String   @db.VarChar(255)
+  lat        Float?
+  lng        Float?
+  event_date DateTime
+  budget     Decimal? @db.Decimal(10, 2)
+  guests     Int?
+  details    String   @db.Text
+  // OPEN | CLOSED (the customer found someone, or the date passed)
+  status     String   @default("OPEN") @db.VarChar(20)
+
+  responses EventRequestResponse[]
+
+  @@index([category_id, status])
+  @@index([customer_id])
+  @@map("event_requests")
+}
+
+model EventRequestResponse {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+
+  request_id      String
+  request         EventRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  vendor_id       String
+  vendor          User         @relation("EventRequestVendor", fields: [vendor_id], references: [id], onDelete: Cascade)
+  conversation_id String
+  quote_id        String?
+
+  @@unique([request_id, vendor_id])
+  @@index([vendor_id])
+  @@map("event_request_responses")
 }

@@ -101,6 +101,8 @@ export type CustomerBookingsStackParams = {
 
 export type CustomerProfileStackParams = {
   CustomerProfile: undefined;
+  /** ask vendors for quotes (event requests) */
+  EventRequests: undefined;
   EditProfile: undefined;
   ChangePassword: undefined;
   ChangeEmail: undefined;
@@ -161,6 +163,8 @@ export type VendorBookingsStackParams = {
 
 export type VendorProfileStackParams = {
   VendorProfile: undefined;
+  /** customers' event requests to quote */
+  QuoteRequests: undefined;
   VendorContracts: undefined;
   EditProfile: undefined;
   ChangePassword: undefined;

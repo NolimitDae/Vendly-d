@@ -68,6 +68,14 @@ export default function RoleSelect({ navigation, route }: NativeStackScreenProps
             );
           })}
         </View>
+        {role !== 'CLIENT' && (
+          <View style={s.pitch}>
+            <Text style={s.pitchTitle}>No lead fees, ever</Text>
+            <Text style={s.pitchText}>
+              Customer messages and quote requests are free to see and answer. Vendly’s commission comes only out of bookings you actually get.
+            </Text>
+          </View>
+        )}
       </View>
 
       <View style={{ gap: 20 }}>
@@ -102,4 +110,7 @@ const s = StyleSheet.create({
   radioOff: { borderWidth: 1.5, borderColor: DARK.muted },
   optionText: { color: DARK.muted, fontSize: 16, fontFamily: FONTS.medium },
   footer: { flexDirection: 'row', justifyContent: 'center' },
+  pitch: { borderRadius: 18, padding: 14, backgroundColor: 'rgba(16,185,129,0.12)', gap: 4 },
+  pitchTitle: { color: '#fff', fontSize: 15, fontFamily: FONTS.bold },
+  pitchText: { color: DARK.muted, fontSize: 13, lineHeight: 18, fontFamily: FONTS.regular },
 });

@@ -132,6 +132,15 @@ export default function RegisterPage() {
                   <p className="text-sm text-gray-500 mt-0.5 dark:text-gray-400">{opt.desc}</p>
                 </button>
               ))}
+              {accountType !== "CLIENT" && (
+                <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm text-gray-700 dark:text-gray-200">
+                  <p className="font-semibold text-gray-900 dark:text-white">No lead fees, ever</p>
+                  <p className="mt-1">
+                    Customer messages and quote requests are free to see and answer. Vendly&apos;s commission comes only out of bookings you
+                    actually get, and Vendly holds the customer&apos;s payment so you get paid for the work you do.
+                  </p>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setStep("details")}
