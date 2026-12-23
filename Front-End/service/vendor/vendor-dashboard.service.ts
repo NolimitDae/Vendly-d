@@ -1,13 +1,6 @@
-import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
+import { authHeaders } from "@/lib/authHeaders";
 import type { ServiceAt } from "@/lib/booking-tracker";
-
-const authHeaders = () => ({
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
 
 /** What a "Needs your attention" row is about (Back-end/src/modules/vendor/dashboard/dashboard-attention.ts). */
 export type AttentionKind =

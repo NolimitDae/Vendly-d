@@ -1,12 +1,5 @@
-import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
-
-const authHeaders = () => ({
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 /** The account's switches for optional pushes and emails (Back-end notification-prefs.ts). */
 export type NotificationPrefKey = "booking_updates" | "messages" | "payments" | "reminders" | "review_requests" | "email";

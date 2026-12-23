@@ -1,12 +1,5 @@
-import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
-
-const authHeaders = () => ({
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 /** Password and sign-in email, changed while signed in. Other devices are signed out after either. */
 export const AccountService = {

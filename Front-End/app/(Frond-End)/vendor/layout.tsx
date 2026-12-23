@@ -8,7 +8,7 @@ import VendorOnly from "@/components/vendor/VendorOnly";
 export default function VendorLayout({ children }: { children: React.ReactNode }) {
   return (
     <VendorOnly>
-      <div className="bg-gray-50 dark:bg-gray-900 lg:flex">
+      <div className="lg:flex">
         <VendorSidebar />
         <div className="flex-1 min-w-0">{children}</div>
       </div>

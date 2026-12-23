@@ -74,7 +74,7 @@ export default function VerifyIdPage() {
   };
 
   return (
-    <section className="py-12 sm:py-20 min-h-screen bg-gray-50 dark:bg-gray-900">
+    <section className="py-12 sm:py-20 min-h-screen">
       <Container>
         <div className="max-w-2xl mx-auto">
           <Link href="/settings#roles" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white mb-6">

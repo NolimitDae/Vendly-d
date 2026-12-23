@@ -1,15 +1,9 @@
 import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
+import { authHeaders } from "@/lib/authHeaders";
 import type { BookingFields, SignaturePayload } from "../contracts/contracts.service";
 
 export type CustomerBookingTab = "active" | "upcoming" | "pending" | "complete";
-
-const authHeaders = () => ({
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
 
 export const BookingService = {
   /** Sends a signed booking request (see ContractsService.bookingPreview), with any inspiration photos. */

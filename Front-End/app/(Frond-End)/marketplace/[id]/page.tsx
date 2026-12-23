@@ -260,7 +260,7 @@ export default function ListingDetailPage() {
   const isEventPlanner = isLoggedIn && userType === "EVENT_PLANNER";
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-6xl mx-auto">
         {/* Back */}
         <button
@@ -677,8 +677,8 @@ export default function ListingDetailPage() {
 
       {/* Add to Event modal */}
       {showAddToEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 glass-overlay">
+          <div className="glass-panel rounded-2xl w-full max-w-sm p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <CalendarPlus className="w-4 h-4 text-primary" />

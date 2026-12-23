@@ -24,7 +24,7 @@ export default function FrontEndLayout({
         <ThemeScript />
         <SignedInScript />
       </head>
-      <body className={jakarta.className}>
+      <body className={`${jakarta.className} page-bg`}>
         <ThemeProvider>
           <NotificationProvider>
             <OnboardingProvider>
@@ -33,7 +33,7 @@ export default function FrontEndLayout({
               <OnboardingPopup />
               <FileViewerHost />
               <CustomToastContainer />
-              <div className="bg-[#FAFAFA] dark:bg-gray-950">
+              <div className="bg-white/60 dark:bg-black/20">
                 <Footer />
               </div>
             </OnboardingProvider>

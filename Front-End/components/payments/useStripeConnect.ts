@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { StripeConnectInstance } from "@stripe/connect-js";
-import { CookieHelper } from "@/helper/cookie.helper";
 import { Fetch } from "@/lib/Fetch";
-
-const authHeaders = () => ({
-  headers: { "Content-Type": "application/json", Authorization: `Bearer ${CookieHelper.get({ key: "token" })}` },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 /**
  * Stripe's embedded components drawn in Vendly's look: the site's font and plum colours, on the same

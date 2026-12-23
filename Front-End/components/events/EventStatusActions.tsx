@@ -188,13 +188,13 @@ function ConfirmDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={() => !busy && onDismiss()} />
+      <div className="absolute inset-0 glass-overlay" onClick={() => !busy && onDismiss()} />
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="event-confirm-title"
         aria-describedby="event-confirm-message"
-        className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md p-6 z-10"
+        className="relative glass-panel rounded-2xl w-full max-w-md p-6 z-10"
       >
         <h2 id="event-confirm-title" className="text-lg font-bold text-gray-900 dark:text-white mb-2">
           {title}

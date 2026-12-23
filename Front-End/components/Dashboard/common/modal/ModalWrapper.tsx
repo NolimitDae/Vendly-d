@@ -53,11 +53,11 @@ const ModalWrapper = ({
       onClick={(e) =>
         closeOnBackdrop && e.target === overlayRef.current && onClose()
       }
-      className="fixed inset-0 z-50 overflow-y-auto  bg-black/30"
+      className="fixed inset-0 z-50 overflow-y-auto  glass-overlay"
     >
       <div className="min-h-full flex items-center justify-center p-4 md:p-8">
         <div
-          className={`relative w-full ${sizeClasses[size]} bg-white rounded-3xl shadow-2xl animate-modal overflow-hidden dark:bg-gray-800`}
+          className={`relative w-full ${sizeClasses[size]} glass-panel rounded-3xl overflow-hidden`}
         >
           {showCloseButton && (
             <button

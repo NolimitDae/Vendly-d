@@ -177,7 +177,7 @@ export default function MarketplacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-7xl mx-auto">
         <BrowseSwitch active="services" />
         {/* Header */}
@@ -388,9 +388,10 @@ export default function MarketplacePage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {listings.map((listing) => (
+            {listings.map((listing, i) => (
               <ListingCard
                 key={listing.id}
+                index={i}
                 listing={listing}
                 eventId={eventId || undefined}
                 isSaved={savedIds.has(listing.id)}
@@ -428,8 +429,11 @@ function ListingCard({
   isSaved,
   onToggleSave,
   eventId,
+  index,
 }: {
   listing: Listing;
+  /** its place in the grid, so cards arrive one after another */
+  index: number;
   isSaved: boolean;
   onToggleSave: (e: React.MouseEvent) => void;
   /** a planner finding vendors for one of their events: the listing page books for it */
@@ -438,15 +442,15 @@ function ListingCard({
   const coverImage = listing.images?.[0];
 
   return (
-    <Link href={`/marketplace/${listing.id}${eventId ? `?event=${encodeURIComponent(eventId)}` : ""}`}>
-      <div className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition group cursor-pointer border border-gray-100 dark:border-gray-700">
+    <Link className="card-in" style={{ "--i": index % 12 } as React.CSSProperties} href={`/marketplace/${listing.id}${eventId ? `?event=${encodeURIComponent(eventId)}` : ""}`}>
+      <div className="bg-white dark:bg-gray-800 rounded-2xl overflow-hidden shadow-sm card-lift group cursor-pointer border border-gray-100 dark:border-gray-700">
         <div className="relative h-48 bg-gray-100 dark:bg-gray-700 overflow-hidden">
           {coverImage ? (
             <Image
               src={coverImage}
               alt={listing.title}
               fill
-              className="object-cover group-hover:scale-105 transition duration-300"
+              className="object-cover group-hover:scale-105 transition duration-700 ease-[var(--glide)]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-gray-300 dark:text-gray-600">
@@ -456,7 +460,7 @@ function ListingCard({
           {(listing.category || listing.is_test) && (
             <div className="absolute top-3 left-3 flex items-center gap-1.5">
               {listing.category && (
-                <span className="bg-white/90 dark:bg-gray-900/90 text-xs font-medium px-2 py-1 rounded-full text-gray-600 dark:text-gray-300">
+                <span className="glass-chip text-xs font-semibold px-2.5 py-1 rounded-full">
                   {listing.category.name}
                 </span>
               )}
@@ -468,10 +472,10 @@ function ListingCard({
             onClick={onToggleSave}
             aria-label={isSaved ? "Remove from saved" : "Save listing"}
             className={cn(
-              "absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition shadow",
+              "absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center transition",
               isSaved
                 ? "bg-red-500 text-white"
-                : "bg-white/90 dark:bg-gray-900/80 text-gray-400 hover:text-red-500",
+                : "glass-chip hover:text-red-500",
             )}
           >
             <Heart className={cn("w-4 h-4", isSaved && "fill-current")} />

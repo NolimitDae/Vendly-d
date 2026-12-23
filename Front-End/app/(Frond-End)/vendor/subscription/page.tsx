@@ -252,7 +252,7 @@ function SubscriptionPageInner() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-10 px-4 md:px-8">
+    <div className="min-h-screen py-10 px-4 md:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
 
         {/* Reason banner */}
@@ -549,8 +549,8 @@ function SubscriptionPageInner() {
 
       {/* Cancel confirmation modal */}
       {showCancel && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+        <div className="fixed inset-0 glass-overlay z-50 flex items-center justify-center p-4">
+          <div className="glass-panel rounded-2xl max-w-sm w-full p-6 space-y-4">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-bold text-gray-900 dark:text-white">Cancel Subscription</h3>
@@ -599,7 +599,7 @@ function PlansComingLater() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-16 px-4 flex items-start justify-center">
+    <div className="min-h-screen py-16 px-4 flex items-start justify-center">
       <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-8 text-center space-y-4">
         <h1 className="text-xl font-bold text-gray-900 dark:text-white">Subscriptions are coming later</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">

@@ -273,7 +273,7 @@ export default function EditListingPage() {
 
   if (pageLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -282,7 +282,7 @@ export default function EditListingPage() {
   const totalImages = existingImages.length + newImages.length;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-3xl mx-auto">
         <Link
           href="/vendor/listings"

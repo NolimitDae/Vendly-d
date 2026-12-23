@@ -14,15 +14,25 @@ interface Picked {
   url: string;
 }
 
-/** "Drop your images here (max 10)": reference photos for the vendor, sent with the booking request. */
-export function InspirationPhotosPicker({ onChange }: { onChange: (files: File[]) => void }) {
+/**
+ * "Drop your images here (max 10)": reference photos for the vendor, sent with the booking request.
+ * `initial`: the photos already picked, shown again when the form comes back from a later step.
+ */
+export function InspirationPhotosPicker({ initial = [], onChange }: { initial?: File[]; onChange: (files: File[]) => void }) {
   const [picked, setPicked] = useState<Picked[]>([]);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const urls = useRef<string[]>([]);
 
   // previews are object URLs; free them when the form goes away
-  useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+  useEffect(() => {
+    setPicked(initial.map((file) => ({ file, url: URL.createObjectURL(file) })).map((p) => (urls.current.push(p.url), p)));
+    return () => {
+      urls.current.forEach((u) => URL.revokeObjectURL(u));
+      urls.current = [];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what was there when the form opened
+  }, []);
 
   const add = (list: FileList | File[] | null) => {
     if (!list) return;

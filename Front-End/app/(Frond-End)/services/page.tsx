@@ -19,7 +19,7 @@ export default async function ServicesIndex() {
   const byState = new Map<string, typeof cities>();
   for (const c of cities) byState.set(c.stateName, [...(byState.get(c.stateName) ?? []), c]);
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-5xl mx-auto space-y-8">
         <header className="space-y-2">
           <h1 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white">Event vendors by city</h1>

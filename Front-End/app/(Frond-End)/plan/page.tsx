@@ -56,7 +56,7 @@ export default function PlanPage() {
   const typeLabel = EVENT_TYPES.find((t) => t.value === (plan?.event_type ?? eventType))?.label.toLowerCase() ?? "event";
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-10 px-4 md:px-8">
+    <main className="min-h-screen py-10 px-4 md:px-8">
       <div className="max-w-4xl mx-auto">
         <header className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Plan your event</h1>

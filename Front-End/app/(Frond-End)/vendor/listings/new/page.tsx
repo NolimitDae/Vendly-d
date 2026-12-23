@@ -194,7 +194,7 @@ export default function NewListingPage() {
   // Show gate block once we know they don't have an active plan
   if (planGateChecked && planBlocked) {
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-16 px-4 flex items-start justify-center">
+      <div className="min-h-screen py-16 px-4 flex items-start justify-center">
         <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center space-y-4">
           <div className="w-14 h-14 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center mx-auto">
             <AlertCircle className="w-7 h-7 text-amber-600 dark:text-amber-400" />
@@ -223,7 +223,7 @@ export default function NewListingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-3xl mx-auto">
         <Link href="/vendor/listings" className="flex items-center gap-1 text-gray-500 hover:text-gray-800 dark:hover:text-white mb-6 transition text-sm dark:text-gray-400">
           <ArrowLeft className="w-4 h-4" />

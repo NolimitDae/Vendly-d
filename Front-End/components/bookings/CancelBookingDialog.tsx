@@ -83,8 +83,8 @@ export default function CancelBookingDialog({ bookingId, role, onClose, onCancel
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={busy ? undefined : onClose} aria-hidden />
-      <div role="dialog" aria-modal="true" aria-labelledby="cancel-booking-title" className="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 shadow-xl p-6 space-y-4">
+      <div className="absolute inset-0 glass-overlay" onClick={busy ? undefined : onClose} aria-hidden />
+      <div role="dialog" aria-modal="true" aria-labelledby="cancel-booking-title" className="relative z-10 w-full max-w-md rounded-2xl glass-panel p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <h2 id="cancel-booking-title" className="text-lg font-bold text-gray-900 dark:text-white">{title}</h2>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">

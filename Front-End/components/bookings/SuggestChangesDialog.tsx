@@ -139,8 +139,8 @@ export default function SuggestChangesDialog({ bookingId, editor, customerName, 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="suggest-changes-title">
-      <div className="absolute inset-0 bg-black/50" onClick={() => !busy && onClose()} />
-      <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 z-10 space-y-5">
+      <div className="absolute inset-0 glass-overlay" onClick={() => !busy && onClose()} />
+      <div className="relative glass-panel rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 z-10 space-y-5">
         <div className="flex items-center justify-between">
           <h3 id="suggest-changes-title" className="text-lg font-bold text-gray-900 dark:text-white">
             {review ? "Review and sign" : "Suggest changes"}

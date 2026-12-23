@@ -160,7 +160,7 @@ export default function AddOnsLibrary() {
   const allSelected = items.length > 0 && selected.length === items.length;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
         <Link href="/vendor/listings" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white">
           <ArrowLeft className="w-4 h-4" /> Back to listings

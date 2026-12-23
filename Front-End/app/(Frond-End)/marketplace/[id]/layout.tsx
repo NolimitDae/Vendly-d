@@ -65,7 +65,7 @@ export default async function ListingLayout({ params, children }: Props) {
       )}
       {children}
       {place && (
-        <nav aria-label="More nearby" className="bg-gray-50 dark:bg-gray-900 px-4 md:px-8 pb-10">
+        <nav aria-label="More nearby" className="px-4 md:px-8 pb-10">
           <div className="max-w-6xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {place.category && (
               <Link href={place.category.path} className="text-primary hover:underline">

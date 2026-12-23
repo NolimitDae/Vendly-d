@@ -81,7 +81,6 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         query: { userId },
         auth: socketAuth(first.token),
         transports: ["websocket"],
-        reconnectionAttempts: 5,
       });
       socketRef.current = sock;
 

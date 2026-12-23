@@ -248,8 +248,8 @@ function BookedElsewhereDialog({ eventId, item, onClose, onSaved }: { eventId: s
 
   const field = "w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary";
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" onClick={() => !saving && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={`${item.category.name} on your list`} className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center glass-overlay p-4 sm:items-center" onClick={() => !saving && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={`${item.category.name} on your list`} className="w-full max-w-md rounded-2xl glass-panel p-6" onClick={(e) => e.stopPropagation()}>
         <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{item.category.name} is on your list</h3>
         {!booked ? (
           <div className="mt-4 space-y-2">

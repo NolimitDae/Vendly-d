@@ -9,6 +9,7 @@ import { MarketplaceService } from "@/service/marketplace/marketplace.service";
 import { EventRequestsService, type MyEventRequest } from "@/service/eventRequests/eventRequests.service";
 import { errorMessage } from "@/service/rentals/rentals.service";
 import { isLoggedIn } from "@/lib/session";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { eventDay, tomorrowInput, usd } from "./format";
 
 const input =
@@ -20,13 +21,17 @@ export default function EventRequestsPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [requests, setRequests] = useState<MyEventRequest[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
     EventRequestsService.mine()
-      .then((r) => setRequests(r.data?.data ?? []))
-      .catch(() => setRequests([]));
+      .then((r) => {
+        setRequests(r.data?.data ?? []);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
@@ -75,7 +80,7 @@ export default function EventRequestsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
+    <div className="min-h-screen py-8 px-4">
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -153,7 +158,9 @@ export default function EventRequestsPage() {
         {signedIn && (
           <section className="space-y-3">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Your requests</h2>
-            {requests === null ? (
+            {failed && !requests ? (
+              <LoadFailed what="your requests" onRetry={load} />
+            ) : requests === null ? (
               <div className="flex justify-center py-6">
                 <Loader2 className="w-5 h-5 animate-spin text-gray-400" />
               </div>

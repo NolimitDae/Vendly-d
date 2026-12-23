@@ -1,11 +1,5 @@
-import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
-
-const authHeaders = () => ({
-  headers: {
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 export interface CalendarSyncInfo {
   /** Private .ics address for Google / Apple Calendar */

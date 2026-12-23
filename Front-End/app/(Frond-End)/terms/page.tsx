@@ -354,7 +354,7 @@ const sections: { id: string; title: string; body: React.ReactNode }[] = [
 
 export default function TermsOfServicePage() {
   return (
-    <section className="py-12 sm:py-20 min-h-screen bg-gray-50 dark:bg-gray-900">
+    <section className="py-12 sm:py-20 min-h-screen">
       <Container>
         <article className="max-w-3xl mx-auto bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6 sm:p-10">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Terms of Service</h1>

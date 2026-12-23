@@ -65,7 +65,7 @@ export default function VendorRentalsPage() {
   const out = items.reduce((n, i) => n + (i.quantity - (i.available_today ?? i.quantity)), 0);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-5xl mx-auto">
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -258,8 +258,8 @@ function ItemForm({ item, onClose, onSaved }: { item: RentalItem | null; onClose
 
   const input = "w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary";
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={item ? "Edit rental item" : "Add rental item"}>
-      <form onSubmit={save} className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
+    <div className="fixed inset-0 z-50 glass-overlay flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={item ? "Edit rental item" : "Add rental item"}>
+      <form onSubmit={save} className="glass-panel rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{item ? "Edit rental item" : "Add rental item"}</h2>
           <button type="button" onClick={onClose} aria-label="Close"><X className="w-5 h-5 text-gray-400" /></button>

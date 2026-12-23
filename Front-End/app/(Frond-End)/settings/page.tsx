@@ -131,7 +131,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <section className="py-12 sm:py-20 min-h-screen bg-gray-50 dark:bg-gray-900">
+    <section className="py-12 sm:py-20 min-h-screen">
       <Container>
         <div className="max-w-2xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
@@ -342,8 +342,8 @@ export default function SettingsPage() {
 
       {/* Disable 2FA modal */}
       {showDisableModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-6 w-full max-w-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center glass-overlay px-4">
+          <div className="glass-panel rounded-2xl p-6 w-full max-w-sm">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                 <KeyRound className="w-4 h-4 text-red-500" />

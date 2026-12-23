@@ -77,7 +77,7 @@ export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
 
   if (state === "missing" || !vendor) {
     return (
-      <div className="min-h-[60vh] bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center gap-3 px-4 text-center">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4 text-center">
         <Store className="w-10 h-10 text-gray-300" />
         <h1 className="text-xl font-semibold text-gray-900 dark:text-white">We couldn&apos;t find that shop</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">The link may be mistyped, or the vendor changed it.</p>
@@ -99,7 +99,7 @@ export default function VendorShop({ idOrHandle }: { idOrHandle: string }) {
   const mark = vendor.logo_url || vendor.avatar_url;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-5xl mx-auto">
         <Link
           href="/marketplace"

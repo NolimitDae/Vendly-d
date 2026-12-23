@@ -1,12 +1,5 @@
-import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
-
-const authHeaders = (multipart = false) => ({
-  headers: {
-    "Content-Type": multipart ? "multipart/form-data" : "application/json",
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 export type EventRole = "planner" | "vendor" | "client";
 

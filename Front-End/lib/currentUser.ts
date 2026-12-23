@@ -2,15 +2,16 @@ import { Fetch } from "./Fetch";
 
 /**
  * The website's login token is in an HttpOnly cookie that page scripts can't read (or decode), so
- * who is logged in comes from the API.
+ * who is logged in comes from the API. `failed`: the API couldn't say (not the same as logged out).
  */
-export async function whoAmI(): Promise<{ id: string | null; type: string | null }> {
+export async function whoAmI(): Promise<{ id: string | null; type: string | null; failed?: boolean }> {
   try {
     const res = await Fetch.get("/auth/me");
     const d = res.data?.success ? res.data.data : null;
     return { id: d?.id ?? null, type: d?.type ?? null };
-  } catch {
-    return { id: null, type: null };
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status;
+    return { id: null, type: null, ...(status === 401 ? {} : { failed: true }) };
   }
 }
 

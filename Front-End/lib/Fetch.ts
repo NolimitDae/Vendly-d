@@ -17,7 +17,8 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean; _skipA
  * Asks the API for a fresh session. The website's refresh token is in an HttpOnly cookie the API
  * reads itself; a session from before the cookies sends its readable refresh token once, and the
  * API answers by setting the HttpOnly cookies (and clearing the readable ones).
- * True when the session was renewed.
+ * True when the session was renewed, false when the API says it is over. Throws when the API couldn't
+ * be reached or is in trouble: that says nothing about the login, so nobody is signed out for it.
  */
 async function refreshSession(): Promise<boolean> {
   const legacyRefresh = CookieHelper.get({ key: REFRESH_TOKEN_COOKIE });
@@ -39,8 +40,9 @@ async function refreshSession(): Promise<boolean> {
     }
     // the readable refresh token is no good: stop offering it
     if (legacyRefresh) CookieHelper.destroy({ key: REFRESH_TOKEN_COOKIE });
-  } catch {
-    // network trouble: fall through
+  } catch (e) {
+    const status = (e as AxiosError)?.response?.status;
+    if (!status || status >= 500 || status === 429) throw e;
   }
   return false;
 }
@@ -75,7 +77,7 @@ async function refreshOnce(stillExpired?: () => Promise<boolean>): Promise<boole
 let migration: Promise<boolean> | null = null;
 export function migrateLegacySession(): Promise<boolean> {
   if (!migration) {
-    migration = CookieHelper.get({ key: REFRESH_TOKEN_COOKIE }) ? refreshOnce() : Promise.resolve(false);
+    migration = CookieHelper.get({ key: REFRESH_TOKEN_COOKIE }) ? refreshOnce().catch(() => false) : Promise.resolve(false);
   }
   return migration;
 }
@@ -146,6 +148,7 @@ axios.interceptors.response.use(
             return false;
           }
         };
+        // (throws on network trouble: the caller sees that error, and the login is kept)
         if (await refreshOnce(stillExpired)) {
           const done = early as { response?: unknown; error?: unknown } | null;
           if (done) {

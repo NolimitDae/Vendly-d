@@ -54,8 +54,8 @@ export default function SendQuoteModal({ conversationId, onClose, onSent }: { co
 
   const input = "w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary";
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Send a quote">
-      <form onSubmit={send} className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 space-y-4">
+    <div className="fixed inset-0 z-50 glass-overlay flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Send a quote">
+      <form onSubmit={send} className="glass-panel rounded-2xl w-full max-w-md p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Send a quote</h2>
           <button type="button" onClick={onClose} aria-label="Close"><X className="w-5 h-5 text-gray-400" /></button>

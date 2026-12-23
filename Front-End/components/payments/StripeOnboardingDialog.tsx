@@ -30,8 +30,8 @@ export default function StripeOnboardingDialog({ onClose, manage = false }: { on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="payout-setup-title">
-      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-gray-800 p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center glass-overlay p-4" role="dialog" aria-modal="true" aria-labelledby="payout-setup-title">
+      <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl glass-panel p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
             <h2 id="payout-setup-title" className="text-lg font-semibold text-gray-900 dark:text-white">

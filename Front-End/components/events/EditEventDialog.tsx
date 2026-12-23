@@ -85,13 +85,13 @@ export default function EditEventDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={() => !saving && onClose()} />
+      <div className="absolute inset-0 glass-overlay" onClick={() => !saving && onClose()} />
       <form
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-event-title"
         onSubmit={handleSubmit(onSubmit)}
-        className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 z-10 space-y-5"
+        className="relative glass-panel rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 z-10 space-y-5"
       >
         <div className="flex items-center justify-between">
           <h2 id="edit-event-title" className="text-xl font-bold text-gray-900 dark:text-white">

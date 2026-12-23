@@ -18,7 +18,6 @@ export function useSocket(): Socket | null {
       // and passes it in the handshake `auth` payload.
       auth: socketAuth(),
       transports: ["websocket"],
-      reconnectionAttempts: 5,
     });
 
     setSocket(sock);

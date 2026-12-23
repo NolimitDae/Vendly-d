@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { CheckCircle, Loader2, Megaphone } from "lucide-react";
 import { EventRequestsService, type VendorEventRequest } from "@/service/eventRequests/eventRequests.service";
 import { errorMessage } from "@/service/rentals/rentals.service";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { eventDay, usd } from "./format";
 
 const input =
@@ -16,6 +17,7 @@ const input =
 export default function VendorRequestsPage() {
   const [rows, setRows] = useState<VendorEventRequest[] | null>(null);
   const [hasListings, setHasListings] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -23,8 +25,9 @@ export default function VendorRequestsPage() {
       .then((r) => {
         setRows(r.data?.data ?? []);
         setHasListings(r.data?.has_listings !== false);
+        setFailed(false);
       })
-      .catch(() => setRows([]));
+      .catch(() => setFailed(true));
   }, []);
   useEffect(load, [load]);
 
@@ -40,7 +43,9 @@ export default function VendorRequestsPage() {
         </p>
       </div>
 
-      {rows === null ? (
+      {failed && !rows ? (
+        <LoadFailed what="the requests near you" onRetry={load} />
+      ) : rows === null ? (
         <div className="flex justify-center py-10">
           <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
         </div>

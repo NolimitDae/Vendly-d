@@ -1,12 +1,7 @@
 import type { WorkingHours } from "@/lib/working-hours";
 import { CookieHelper } from "../../helper/cookie.helper";
 import { Fetch } from "../../lib/Fetch";
-
-const authHeaders = () => ({
-  headers: {
-    Authorization: `Bearer ${CookieHelper.get({ key: "token" })}`,
-  },
-});
+import { authHeaders } from "@/lib/authHeaders";
 
 export const AuthService = {
   register: async (data: {

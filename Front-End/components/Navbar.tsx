@@ -8,9 +8,10 @@ import { HiOutlineMenu, HiX } from "react-icons/hi";
 import Image from "next/image";
 import Logo from "@/components/brand/Logo";
 import { nav, VENDOR_SIGNUP_HREF } from "@/components/landing/content";
-import { ClipboardList, FileSignature, Package, LogOut, LayoutDashboard, ShoppingBag, Calendar, BookOpen, Store, Heart, Bell, Check, MessageSquare, Wallet, TrendingUp, CreditCard, Settings, Repeat, PlusSquare, Receipt, Star, Tag, Megaphone } from "lucide-react";
+import { ClipboardList, FileSignature, Package, LogOut, LayoutDashboard, ShoppingBag, Calendar, BookOpen, Store, Heart, Bell, Check, MessageSquare, Wallet, TrendingUp, CreditCard, Settings, Repeat, PlusSquare, Receipt, Star, Tag, Megaphone, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import GlideNav from "@/components/shared/GlideNav";
 import Container from "@/app/_components/Container";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useFeature, useFeatureOptIn } from "@/hooks/useFeature";
@@ -29,6 +30,49 @@ const appLinks = [
   { en: "Event Planners", href: "/event-planner", icon: Calendar },
   { en: "Plan your event", href: "/plan", icon: ClipboardList },
 ] as const;
+
+type MenuLink = { label: string; href: string; icon: LucideIcon };
+
+/** The account links for each kind of user: the one list both the desktop and the phone menu show. */
+export function accountLinks(type: string, on: { rentals: boolean; plans: boolean }): MenuLink[] {
+  const customer = type === "CUSTOMER" || type === "CLIENT";
+  const byType: MenuLink[] =
+    type === "VENDOR"
+      ? [
+          { label: "My Profile", href: "/vendor/profile", icon: LayoutDashboard },
+          { label: "My Bookings", href: "/vendor/bookings", icon: BookOpen },
+          { label: "Quote requests", href: "/vendor/requests", icon: Megaphone },
+          ...(on.rentals ? [{ label: "Rental Stock", href: "/vendor/rentals", icon: Package }] : []),
+          { label: "Earnings", href: "/vendor/earnings", icon: TrendingUp },
+          { label: "Reviews", href: "/vendor/reviews", icon: Star },
+          { label: "Contracts", href: "/vendor/contracts", icon: FileSignature },
+          { label: "Add-ons", href: "/vendor/add-ons", icon: PlusSquare },
+          { label: "Fees", href: "/vendor/add-ons?tab=fees", icon: Receipt },
+          { label: "Promo codes", href: "/vendor/promos", icon: Tag },
+          ...(on.plans ? [{ label: "Subscription", href: "/vendor/subscription", icon: CreditCard }] : []),
+        ]
+      : type === "EVENT_PLANNER"
+        ? [
+            { label: "My Events", href: "/event-planner/events", icon: Calendar },
+            { label: "My Bookings", href: "/bookings", icon: ShoppingBag },
+            { label: "My Profile", href: "/event-planner/profile", icon: LayoutDashboard },
+          ]
+        : customer
+          ? [
+              { label: "My Bookings", href: "/bookings", icon: ShoppingBag },
+              { label: "Get quotes", href: "/requests", icon: Megaphone },
+              { label: "Favorites", href: "/favorites", icon: Heart },
+              { label: "Shared Events", href: "/my-events", icon: Calendar },
+            ]
+          : [];
+  return [
+    ...byType,
+    ...(customer || type === "VENDOR" ? [{ label: "Wallet", href: "/wallet", icon: Wallet }] : []),
+    { label: "Messages", href: "/chat", icon: MessageSquare },
+    { label: "Settings", href: "/settings", icon: Settings },
+    ...(type === "ADMIN" ? [] : [{ label: "Switch role", href: "/settings#roles", icon: Repeat }]),
+  ];
+}
 
 function scrollToSection(hash: string) {
   if (hash === "home") {
@@ -121,15 +165,15 @@ export default function Navbar() {
     return "/bookings";
   };
 
+  // Dashboard first, where it isn't one of the links below already (a customer's is My Bookings)
+  const own = user ? accountLinks(user.type, { rentals: !!rentalsOn, plans: plansOn }) : [];
+  const menuLinks: MenuLink[] =
+    user && !own.some((l) => l.href === dashboardHref()) ? [{ label: "Dashboard", href: dashboardHref(), icon: LayoutDashboard }, ...own] : own;
+
   return (
     // The home hero is always dark, so the navbar over it uses its dark styling in both themes.
-    <Container className={cn("mt-4 relative z-50", isHome && "dark")}>
-      <div
-        className={cn(
-          "flex justify-between items-center p-3 md:p-4 rounded-full",
-          isHome ? "border border-white/10 bg-plum-950/55 backdrop-blur-xl" : "nav_container",
-        )}
-      >
+    <Container className={cn("mt-4 sticky top-3 z-50", isHome && "dark")}>
+      <div className="glass-bar isolate flex justify-between items-center p-3 md:p-4">
         {/* Logo */}
         <Link href="/" className="flex items-center flex-shrink-0 pl-2">
           <Logo variant="horizontal" tone={isHome ? "dark" : "light"} size={44} className="dark:hidden" />
@@ -137,7 +181,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-6 text-base">
+        <GlideNav className="hidden lg:flex items-center gap-0.5 text-base">
           {homeItems.map((item) => (
             <Link
               key={item.hash}
@@ -145,7 +189,7 @@ export default function Navbar() {
               onClick={(e) => handleNavClick(e, item.hash)}
               className={cn(
                 item.vendorPitch && "vendor-pitch",
-                "hover:text-orchid-500 dark:hover:text-orchid-300 transition text-base dark:text-white",
+                "hover:text-plum-500 dark:hover:text-orchid-300 transition text-base dark:text-white relative rounded-full px-3 py-2",
                 linkIsActive(item.hash)
                   ? "text-blackColor dark:text-white font-medium"
                   : "text-descriptionColor",
@@ -154,13 +198,13 @@ export default function Navbar() {
               {item.en}
             </Link>
           ))}
-          {!isHome && <span className="w-px h-4 bg-gray-300 dark:bg-gray-600" />}
+          {!isHome && <span className="w-px h-4 mx-2 bg-gray-300 dark:bg-gray-600" />}
           {!isHome && appLinks.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                "hover:text-orchid-500 dark:hover:text-orchid-300 transition text-base dark:text-white flex items-center gap-1.5",
+                "hover:text-plum-500 dark:hover:text-orchid-300 transition text-base dark:text-white relative rounded-full px-3 py-2 flex items-center gap-1.5",
                 pathname.startsWith(item.href)
                   ? "text-primary font-medium"
                   : "text-descriptionColor",
@@ -170,7 +214,7 @@ export default function Navbar() {
               {item.en}
             </Link>
           ))}
-        </nav>
+        </GlideNav>
 
         {/* Right side */}
         <div className="hidden lg:flex items-center gap-3">
@@ -194,7 +238,7 @@ export default function Navbar() {
               </button>
 
               {bellOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-700 z-50 overflow-hidden">
+                <div className="absolute right-0 mt-7 w-80 glass-menu pop-in rounded-3xl z-50 overflow-hidden">
                   {/* Header */}
                   <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700">
                     <span className="font-semibold text-sm text-gray-900 dark:text-white">
@@ -285,205 +329,22 @@ export default function Navbar() {
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 py-1 z-50">
-                  <Link
-                    href={dashboardHref()}
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                  >
-                    <LayoutDashboard className="w-4 h-4" />
-                    Dashboard
-                  </Link>
-                  {user.type === "VENDOR" && (
-                    <>
-                      <Link
-                        href="/vendor/profile"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <LayoutDashboard className="w-4 h-4" />
-                        My Profile
-                      </Link>
-                      <Link
-                        href="/vendor/bookings"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <BookOpen className="w-4 h-4" />
-                        My Bookings
-                      </Link>
-                      <Link
-                        href="/vendor/requests"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Megaphone className="w-4 h-4" />
-                        Quote requests
-                      </Link>
-                      {rentalsOn && <Link
-                        href="/vendor/rentals"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Package className="w-4 h-4" />
-                        Rental Stock
-                      </Link>}
-                      <Link
-                        href="/vendor/earnings"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <TrendingUp className="w-4 h-4" />
-                        Earnings
-                      </Link>
-                      <Link
-                        href="/vendor/reviews"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Star className="w-4 h-4" />
-                        Reviews
-                      </Link>
-                      <Link
-                        href="/vendor/contracts"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <FileSignature className="w-4 h-4" />
-                        Contracts
-                      </Link>
-                      <Link
-                        href="/vendor/add-ons"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <PlusSquare className="w-4 h-4" />
-                        Add-ons
-                      </Link>
-                      <Link
-                        href="/vendor/add-ons?tab=fees"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Receipt className="w-4 h-4" />
-                        Fees
-                      </Link>
-                      <Link
-                        href="/vendor/promos"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Tag className="w-4 h-4" />
-                        Promo codes
-                      </Link>
-                      {plansOn && (
-                        <Link
-                          href="/vendor/subscription"
-                          onClick={() => setUserMenuOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                        >
-                          <CreditCard className="w-4 h-4" />
-                          Subscription
-                        </Link>
-                      )}
-                    </>
-                  )}
-                  {user.type === "EVENT_PLANNER" && (
-                    <>
-                      <Link
-                        href="/event-planner/events"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Calendar className="w-4 h-4" />
-                        My Events
-                      </Link>
-                      <Link
-                        href="/event-planner/profile"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <LayoutDashboard className="w-4 h-4" />
-                        My Profile
-                      </Link>
-                    </>
-                  )}
-                  {(user.type === "CLIENT" || user.type === "CUSTOMER") && (
-                    <>
-                      <Link
-                        href="/bookings"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <ShoppingBag className="w-4 h-4" />
-                        My Bookings
-                      </Link>
-                      <Link
-                        href="/requests"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Megaphone className="w-4 h-4" />
-                        Get quotes
-                      </Link>
-                      <Link
-                        href="/favorites"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Heart className="w-4 h-4" />
-                        Favorites
-                      </Link>
-                      <Link
-                        href="/my-events"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                      >
-                        <Calendar className="w-4 h-4" />
-                        Shared Events
-                      </Link>
-                    </>
-                  )}
-                  {(user.type === "CLIENT" || user.type === "CUSTOMER" || user.type === "VENDOR") && (
+                <div className="absolute right-0 mt-7 w-52 glass-menu pop-in rounded-3xl p-1.5 max-h-[calc(100dvh-8rem)] overflow-y-auto z-50">
+                  {menuLinks.map((item) => (
                     <Link
-                      href="/wallet"
+                      key={item.href}
+                      href={item.href}
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                      className="flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm text-gray-700 dark:text-gray-200 hover:bg-primary/10 transition"
                     >
-                      <Wallet className="w-4 h-4" />
-                      Wallet
+                      <item.icon className="w-4 h-4" />
+                      {item.label}
                     </Link>
-                  )}
-                  <Link
-                    href="/chat"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    Messages
-                  </Link>
-                  <Link
-                    href="/settings"
-                    onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                  >
-                    <Settings className="w-4 h-4" />
-                    Settings
-                  </Link>
-                  {user?.type !== "ADMIN" && (
-                    <Link
-                      href="/settings#roles"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
-                    >
-                      <Repeat className="w-4 h-4" />
-                      Switch role
-                    </Link>
-                  )}
+                  ))}
                   <hr className="my-1 border-gray-100 dark:border-gray-700" />
                   <button
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+                    className="w-full flex items-center gap-2 px-3.5 py-2.5 rounded-2xl text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
                   >
                     <LogOut className="w-4 h-4" />
                     Log out
@@ -529,11 +390,11 @@ export default function Navbar() {
       {/* Mobile drawer */}
       <div
         className={cn(
-          "lg:hidden fixed top-0 right-0 w-full bg-black/40 backdrop-blur-xs h-screen z-50 transform transition-transform duration-300 ease-in-out",
-          menuOpen ? "translate-x-0" : "translate-x-full",
+          "lg:hidden fixed top-0 right-0 w-full bg-plum-950/30 backdrop-blur-sm h-dvh z-50 transition-[translate,visibility] duration-500 ease-[var(--glide)]",
+          menuOpen ? "translate-x-0 visible" : "translate-x-full invisible",
         )}
       >
-        <div className="w-[80%] absolute top-0 p-4 right-0 h-full max-w-[320px] bg-white dark:bg-gray-900 overflow-y-auto">
+        <div className="w-[80%] absolute inset-y-2 p-4 right-2 max-w-[320px] rounded-3xl glass-menu overflow-y-auto">
           <div className="flex w-full justify-between items-center mb-4">
             <Link href="/" className="flex items-center">
               <Logo variant="horizontal" size={40} className="dark:hidden" />
@@ -596,158 +457,17 @@ export default function Navbar() {
                 <p className="text-xs font-medium text-gray-400 uppercase tracking-wide px-3 mb-1">
                   Account
                 </p>
-                <Link
-                  href={dashboardHref()}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <LayoutDashboard className="w-4 h-4" />
-                  Dashboard
-                </Link>
-                {user.type === "VENDOR" && (
-                  <>
-                    <Link
-                      href="/vendor/profile"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <LayoutDashboard className="w-4 h-4" />
-                      My Profile
-                    </Link>
-                    <Link
-                      href="/vendor/requests"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Megaphone className="w-4 h-4" />
-                      Quote requests
-                    </Link>
-                    <Link
-                      href="/vendor/earnings"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <TrendingUp className="w-4 h-4" />
-                      Earnings
-                    </Link>
-                    <Link
-                      href="/vendor/reviews"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Star className="w-4 h-4" />
-                      Reviews
-                    </Link>
-                    <Link
-                      href="/vendor/add-ons"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <PlusSquare className="w-4 h-4" />
-                      Add-ons
-                    </Link>
-                    <Link
-                      href="/vendor/add-ons?tab=fees"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Receipt className="w-4 h-4" />
-                      Fees
-                    </Link>
-                    <Link
-                      href="/vendor/promos"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Tag className="w-4 h-4" />
-                      Promo codes
-                    </Link>
-                    {plansOn && (
-                      <Link
-                        href="/vendor/subscription"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                      >
-                        <CreditCard className="w-4 h-4" />
-                        Subscription
-                      </Link>
-                    )}
-                  </>
-                )}
-                {user.type === "EVENT_PLANNER" && (
+                {menuLinks.map((item) => (
                   <Link
-                    href="/event-planner/profile"
+                    key={item.href}
+                    href={item.href}
                     onClick={() => setMenuOpen(false)}
                     className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
                   >
-                    <LayoutDashboard className="w-4 h-4" />
-                    My Profile
+                    <item.icon className="w-4 h-4" />
+                    {item.label}
                   </Link>
-                )}
-                <Link
-                  href={user.type === "CLIENT" || user.type === "CUSTOMER" ? "/bookings" : "/vendor/bookings"}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <ShoppingBag className="w-4 h-4" />
-                  My Bookings
-                </Link>
-                {(user.type === "CLIENT" || user.type === "CUSTOMER") && (
-                  <>
-                    <Link
-                      href="/requests"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Megaphone className="w-4 h-4" />
-                      Get quotes
-                    </Link>
-                    <Link
-                      href="/favorites"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    >
-                      <Heart className="w-4 h-4" />
-                      Favorites
-                    </Link>
-                  </>
-                )}
-                {(user.type === "CLIENT" || user.type === "CUSTOMER" || user.type === "VENDOR") && (
-                  <Link
-                    href="/wallet"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  >
-                    <Wallet className="w-4 h-4" />
-                    Wallet
-                  </Link>
-                )}
-                <Link
-                  href="/chat"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  Messages
-                </Link>
-                <Link
-                  href="/settings"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                >
-                  <Settings className="w-4 h-4" />
-                  Settings
-                </Link>
-                {user?.type !== "ADMIN" && (
-                  <Link
-                    href="/settings#roles"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800"
-                  >
-                    <Repeat className="w-4 h-4" />
-                    Switch role
-                  </Link>
-                )}
+                ))}
                 <Link
                   href="/notifications"
                   onClick={() => setMenuOpen(false)}
@@ -763,7 +483,7 @@ export default function Navbar() {
                 </Link>
                 <button
                   onClick={() => { handleLogout(); setMenuOpen(false); }}
-                  className="w-full flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                  className="w-full flex items-center gap-2 text-sm py-2.5 px-3 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
                 >
                   <LogOut className="w-4 h-4" />
                   Log out

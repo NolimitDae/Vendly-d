@@ -27,7 +27,7 @@ export default function FavoritesPageContent() {
   };
 
   return (
-    <section className="py-12 sm:py-20 min-h-screen bg-gray-50 dark:bg-gray-900">
+    <section className="py-12 sm:py-20 min-h-screen">
       <Container>
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Favorites</h1>

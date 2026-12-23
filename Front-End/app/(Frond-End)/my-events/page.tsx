@@ -16,7 +16,7 @@ export default function SharedEventsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-3xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Shared events</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Events your planner has shared with you: vendors, the run of show and files.</p>

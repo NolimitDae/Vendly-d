@@ -30,6 +30,7 @@ import dayjs from "dayjs";
 import { toast } from "react-toastify";
 import StripeOnboardingDialog from "@/components/payments/StripeOnboardingDialog";
 import StripePayoutsPanel from "@/components/payments/StripePayoutsPanel";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { EarningsService } from "@/service/earnings/earnings.service";
 import TransactionsList from "@/components/payments/TransactionsList";
 import { cn } from "@/lib/utils";
@@ -377,8 +378,11 @@ export default function VendorEarningsPage() {
 
   /* ── Render ───────────────────────────────────────────────── */
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-6xl mx-auto space-y-6">
+
+        {/* figures that didn't load must not read as $0.00 */}
+        {!loading && !stats && <LoadFailed what="your earnings" onRetry={() => { setLoading(true); loadData(); }} />}
 
         {/* ── Header ─────────────────────────────────────────── */}
         <div className="flex items-center justify-between flex-wrap gap-3">

@@ -60,8 +60,8 @@ export function ReportDialog({
 
   const label = messageId ? "Report message" : `Report ${person.name}`;
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={label}>
-      <form onSubmit={submit} className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 space-y-4">
+    <div className="fixed inset-0 z-50 glass-overlay flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={label}>
+      <form onSubmit={submit} className="glass-panel rounded-2xl w-full max-w-md p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{label}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"><X className="w-5 h-5 text-gray-400" /></button>

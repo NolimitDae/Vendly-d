@@ -338,9 +338,9 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div className="absolute inset-0 glass-overlay" onClick={onClose} />
       <div
-        className={`relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full ${
+        className={`relative glass-panel rounded-2xl w-full ${
           step === "contract" ? "max-w-2xl" : "max-w-md"
         } max-h-[92vh] overflow-y-auto p-6 z-10`}
       >
@@ -673,7 +673,7 @@ export default function BookingModal({ listing, eventId, quote, onClose, onBooki
                 className={`${inputCls} resize-none`}
               />
             </div>
-            <InspirationPhotosPicker onChange={setPhotos} />
+            <InspirationPhotosPicker initial={photos} onChange={setPhotos} />
             <div>
               <label htmlFor="promo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Promo code (optional)</label>
               <input id="promo" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} maxLength={50} className={inputCls} />

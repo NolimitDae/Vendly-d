@@ -238,8 +238,8 @@ export default function BookingContractSection({ bookingId, role, bookingStatus,
 
       {signing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50" onClick={() => !busy && setSigning(null)} />
-          <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 z-10">
+          <div className="absolute inset-0 glass-overlay" onClick={() => !busy && setSigning(null)} />
+          <div className="relative glass-panel rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 z-10">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-bold">Accept &amp; Sign</h3>
               <button onClick={() => setSigning(null)} aria-label="Close" className="text-gray-400 hover:text-gray-600">

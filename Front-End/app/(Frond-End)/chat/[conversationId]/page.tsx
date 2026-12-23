@@ -126,6 +126,17 @@ export default function ConversationPage() {
     // rooms don't survive a reconnect, so join again each time the socket (re)connects
     const join = () => socket.emit("joinroom", { room_id: conversationId });
     join();
+    // after a dropped connection: join again and catch up on what was said meanwhile
+    let dropped = false;
+    const onDrop = () => { dropped = true; };
+    const onConnect = () => {
+      join();
+      if (dropped) ChatService.getMessages(conversationId).then((res) => {
+        const list = res.data?.success ? res.data.data : null;
+        if (Array.isArray(list)) setMessages(list);
+      }).catch(() => {});
+      dropped = false;
+    };
 
     const handleMessage = (payload: { from: string; data: ChatMessage }) => {
       if (!payload?.data?.id) return;
@@ -148,7 +159,8 @@ export default function ConversationPage() {
       setMessages((prev) => prev.map((m) => (m.quote?.id === e.quote_id ? { ...m, quote: { ...m.quote, status: e.status } } : m)));
     };
 
-    socket.on("connect", join);
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDrop);
     socket.on("message", handleMessage);
     socket.on("conversationRead", handleRead);
     socket.on("pinned", handlePinned);
@@ -156,7 +168,8 @@ export default function ConversationPage() {
     return () => {
       // left the chat: new messages here are pushed and added to the inbox again
       socket.emit("leaveroom", { room_id: conversationId });
-      socket.off("connect", join);
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDrop);
       socket.off("message", handleMessage);
       socket.off("conversationRead", handleRead);
       socket.off("pinned", handlePinned);

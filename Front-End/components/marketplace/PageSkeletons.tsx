@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** The outline of a package page while it loads: photo, title, details and the booking card. */
 export function ListingPageSkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8" aria-busy="true" aria-label="Loading">
+    <div className="min-h-screen py-8 px-4 md:px-8" aria-busy="true" aria-label="Loading">
       <div className="max-w-6xl mx-auto grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-4">
           <Skeleton className="w-full aspect-[16/10] rounded-2xl" />
@@ -29,7 +29,7 @@ export function ListingPageSkeleton() {
 /** The outline of a vendor's shop while it loads: banner, logo and name, then package cards. */
 export function ShopPageSkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900" aria-busy="true" aria-label="Loading">
+    <div className="min-h-screen" aria-busy="true" aria-label="Loading">
       <Skeleton className="w-full h-48 md:h-64 rounded-none" />
       <div className="max-w-6xl mx-auto px-4 md:px-8 -mt-10 space-y-6">
         <div className="flex items-end gap-4">

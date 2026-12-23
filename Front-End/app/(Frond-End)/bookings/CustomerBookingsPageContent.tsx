@@ -115,7 +115,7 @@ export default function CustomerBookingsPageContent() {
   const handleCancel = (id: string) => setCancellingId(id);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4 md:px-8">
+    <div className="min-h-screen py-8 px-4 md:px-8">
       <div className="max-w-4xl mx-auto">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">My Bookings</h1>
         <ReviewPrompt className="mb-6" />
@@ -370,8 +370,8 @@ function QuickReviewModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <form onSubmit={handleSubmit} className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-xl w-full max-w-md p-6 z-10">
+      <div className="absolute inset-0 glass-overlay" onClick={onClose} />
+      <form onSubmit={handleSubmit} className="relative glass-panel rounded-2xl w-full max-w-md p-6 z-10">
         <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">Leave a Review</h2>
         <div className="flex gap-1 mb-4">
           {[1, 2, 3, 4, 5].map((s) => (
