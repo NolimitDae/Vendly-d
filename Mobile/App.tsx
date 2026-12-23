@@ -10,7 +10,7 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { AuthProvider } from './src/contexts/AuthContext';
+import { AuthProvider } from './src/context/AuthContext';
 import RootNavigator from './src/navigation';
 import * as Sentry from '@sentry/react-native';
 import { lockPortrait } from './src/utils/orientation';

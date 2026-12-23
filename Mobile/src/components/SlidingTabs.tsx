@@ -1,8 +1,8 @@
 import React from 'react';
 import { Animated, Easing, LayoutChangeEvent, Pressable, ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS } from '../constants/colors';
-import { useReduceMotion } from './brand';
+import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS, GLASS } from '../constants/colors';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { haptic } from '../utils/haptics';
 
 /**
@@ -283,9 +283,7 @@ const s = StyleSheet.create({
   bar: {
     padding: 4,
     borderRadius: 100,
-    backgroundColor: DARK.card,
-    borderWidth: 1,
-    borderColor: 'rgba(217,166,221,0.12)',
+    ...GLASS,
   },
   barScroll: { paddingHorizontal: 0 },
   row: { flexDirection: 'row' },

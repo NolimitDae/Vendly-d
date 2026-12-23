@@ -3,7 +3,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, St
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { GradientButton, ui } from '../brand';
 import { BookingService } from '../../services/booking.service';
 import { ContractsService, apiError, type SignaturePayload } from '../../services/contracts.service';
@@ -369,7 +369,7 @@ const s = StyleSheet.create({
   muted: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular },
   small: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.medium },
   link: { color: DARK.accent, fontSize: 15, fontFamily: FONTS.semibold },
-  line: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  line: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   smallField: { height: 48, borderRadius: 16, backgroundColor: DARK.field, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 100, borderWidth: 1, borderColor: DARK.border },

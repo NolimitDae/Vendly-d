@@ -1,5 +1,4 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { DARK } from '../constants/colors';
 
@@ -12,7 +11,7 @@ export default function PhotoFade({ color = DARK.card, height = '45%' }: { color
     <LinearGradient
       pointerEvents="none"
       colors={['transparent', color]}
-      style={[StyleSheet.absoluteFill, { top: undefined, height }]}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }}
     />
   );
 }

@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { ReviewService, type EventVendorReview, type EventVendorReviews } from '../../services/review.service';
 import { apiError } from '../../services/contracts.service';
 import type { EventPlannerStackParams } from '../../navigation/types';
@@ -141,7 +141,7 @@ function VendorCard({ item, onReviewed }: { item: EventVendorReview; onReviewed:
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   eventName: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  card: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   cardOpen: { borderWidth: 1, borderColor: DARK.border },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },

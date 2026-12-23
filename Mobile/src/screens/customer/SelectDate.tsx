@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { addDays, addMonths, format, getDay, isBefore, isSameDay, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
 import { BrandGradient, Card, GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { MarketplaceService } from '../../services/marketplace.service';
 import type { CustomerHomeStackParams } from '../../navigation/types';
 import { isOpenDay, summariseHours, withZone, type WorkingHours } from '../../utils/workingHours';
@@ -170,7 +170,7 @@ export default function SelectDate({ navigation, route }: NativeStackScreenProps
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, padding: 12, borderRadius: 12, backgroundColor: DARK.card },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, padding: 12, borderRadius: 12, ...GLASS },
   noteText: { flex: 1, color: '#fff', fontSize: 12, lineHeight: 18, fontFamily: FONTS.medium },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: DARK.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: DARK.border },

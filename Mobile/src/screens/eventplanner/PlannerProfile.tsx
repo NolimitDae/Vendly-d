@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Chip, Field, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventPlannerService } from '../../services/eventplanner.service';
 import { apiMessage } from '../auth/SignIn';
 import { useAuth } from '../../context/AuthContext';
@@ -115,7 +115,7 @@ export default function PlannerProfile() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DARK.bg },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, backgroundColor: DARK.card },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 12, ...GLASS },
   noteText: { flex: 1, color: '#fff', fontSize: 13, lineHeight: 19, fontFamily: FONTS.medium },
   textarea: { height: undefined, paddingVertical: 14, alignItems: 'flex-start' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

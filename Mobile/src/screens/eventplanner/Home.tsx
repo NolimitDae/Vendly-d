@@ -6,7 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, Card } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
+import { GlassSheen, Glow } from '../../components/Glass';
 import { useAuth } from '../../context/AuthContext';
 import { BookingService, type Booking } from '../../services/booking.service';
 import { EventsService, type Event, type EventStatus } from '../../services/events.service';
@@ -84,6 +85,7 @@ export default function EPHome() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabSpace, paddingHorizontal: 20, gap: 24 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={DARK.accent} />}
     >
+      <Glow />
       <View style={s.header}>
         <View style={{ flex: 1 }}>
           <Text style={s.hello}>Hello {firstName || 'there'}!</Text>
@@ -101,6 +103,7 @@ export default function EPHome() {
         <View style={s.grid}>
           {stats.map((st) => (
             <BrandGradient key={st.label} style={s.stat}>
+              <GlassSheen radius={16} strong />
               <Text style={s.statLabel}>{st.label}</Text>
               <Text style={s.statValue}>{st.value}</Text>
             </BrandGradient>
@@ -152,13 +155,13 @@ const s = StyleSheet.create({
   stat: { width: '47.5%', borderRadius: 16, paddingVertical: 20, alignItems: 'center', gap: 6 },
   statLabel: { color: '#fff', fontSize: 15, fontFamily: FONTS.regular },
   statValue: { color: '#fff', fontSize: 28, fontFamily: FONTS.semibold },
-  action: { flex: 1, borderRadius: 16, backgroundColor: DARK.card, paddingVertical: 18, alignItems: 'center', gap: 8 },
+  action: { flex: 1, borderRadius: 16, ...GLASS, paddingVertical: 18, alignItems: 'center', gap: 8 },
   actionText: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium },
   empty: { alignItems: 'center', paddingVertical: 40, gap: 14 },
   emptyText: { color: '#fff', fontSize: 20, fontFamily: FONTS.medium },
   emptyBtn: { height: 48, paddingHorizontal: 22, borderRadius: 24, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
   emptyBtnText: { color: DARK.accent, fontSize: 16, fontFamily: FONTS.medium },
-  event: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, backgroundColor: DARK.card },
+  event: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderRadius: 18, ...GLASS },
   eventIcon: { width: 80, height: 80, borderRadius: 14, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   eventName: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },

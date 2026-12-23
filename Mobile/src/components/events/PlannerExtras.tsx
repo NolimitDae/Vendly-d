@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Switch, Text
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Chip, GradientButton, ui } from '../brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventToolsService, type BudgetSummary, type EventPayment, type VendorTeam } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
 
@@ -218,7 +218,7 @@ export function TeamsCard({
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  card: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   h2: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.regular },

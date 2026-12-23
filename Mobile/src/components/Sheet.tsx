@@ -2,7 +2,8 @@ import React from 'react';
 import { Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { DARK, FONTS } from '../constants/colors';
+import { DARK, FONTS, GLASS_EDGE } from '../constants/colors';
+import { GlassSheen } from './Glass';
 import { useSlideUp } from './useSlideUp';
 
 /**
@@ -38,6 +39,7 @@ export default function Sheet({
             accessibilityLabel="Close"
           />
           <Animated.View style={[s.sheet, { paddingBottom: insets.bottom + 16 }, slide]}>
+            <GlassSheen radius={27} height={120} />
             <View style={s.handle} />
             <Text style={s.title} accessibilityRole="header">{title}</Text>
             {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
@@ -60,7 +62,7 @@ export default function Sheet({
 
 const s = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '92%', backgroundColor: DARK.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 12, gap: 14 },
+  sheet: { maxHeight: '92%', backgroundColor: DARK.card, ...GLASS_EDGE, borderBottomWidth: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingTop: 12, gap: 14 },
   handle: { alignSelf: 'center', width: 60, height: 5, borderRadius: 3, backgroundColor: DARK.muted, marginBottom: 6 },
   title: { color: '#fff', fontSize: 20, fontFamily: FONTS.semibold },
   subtitle: { color: DARK.muted, fontSize: 14, lineHeight: 21, fontFamily: FONTS.regular, marginTop: -6 },

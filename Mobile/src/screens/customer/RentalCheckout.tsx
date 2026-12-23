@@ -32,7 +32,7 @@ export default function RentalCheckout({ navigation, route }: NativeStackScreenP
   const [quoting, setQuoting] = useState(true);
   const [venue, setVenue] = useState('');
   // delivered to an address, or picked up from the vendor (as every item in the order allows)
-  const [handover, setHandover] = useState<'delivery' | 'pickup' | null>(null);
+  const [handover, setHandover] = useState<'delivery' | 'pickup'>('delivery');
   const [notes, setNotes] = useState('');
   const [cards, setCards] = useState<SavedCard[]>([]);
   const [card, setCard] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export default function RentalCheckout({ navigation, route }: NativeStackScreenP
 
   return (
     <View style={s.root}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: (footerH || insets.bottom + 110) + 16, gap: 20, paddingHorizontal: 20 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: (footerH || insets.bottom + 110) + 16, gap: 20, paddingHorizontal: 20 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
         <View style={{ marginHorizontal: -20 }}>
           <ScreenHeader title="Rental Request" onBack={() => navigation.goBack()} />
         </View>

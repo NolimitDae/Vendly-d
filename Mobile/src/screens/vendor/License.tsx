@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation } from '@react-navigation/native';
 import { Card, GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { apiMessage } from '../auth/SignIn';
@@ -112,7 +112,7 @@ const s = StyleSheet.create({
   muted: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.regular, textAlign: 'center' },
   drop: { alignItems: 'center', gap: 6, paddingVertical: 24, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: DARK.border },
   dropTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
-  doc: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DARK.card, borderRadius: 14, padding: 10 },
+  doc: { flexDirection: 'row', alignItems: 'center', gap: 12, ...GLASS, borderRadius: 14, padding: 10 },
   thumb: { width: 44, height: 44, borderRadius: 8, backgroundColor: DARK.field },
   pdf: { alignItems: 'center', justifyContent: 'center' },
   docName: { flex: 1, color: '#fff', fontSize: 14, fontFamily: FONTS.medium },

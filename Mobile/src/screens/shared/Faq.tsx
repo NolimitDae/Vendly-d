@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { GradientButton, ScreenHeader, ui } from '../../components/brand';
 import { Skeleton } from '../../components/Skeleton';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS, GLASS_EDGE } from '../../constants/colors';
 import { FaqService, type Faq } from '../../services/faq.service';
 import { apiMessage } from '../auth/SignIn';
 
@@ -167,14 +167,14 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   searchWrap: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16 },
   clear: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
-  item: { backgroundColor: DARK.card, borderRadius: 16, overflow: 'hidden' },
+  item: { backgroundColor: DARK.card, ...GLASS_EDGE, borderRadius: 16, overflow: 'hidden' },
   question: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   questionText: { flex: 1, color: '#fff', fontSize: 16, lineHeight: 22, fontFamily: FONTS.semibold },
   answer: { color: DARK.muted, fontSize: 15, lineHeight: 23, fontFamily: FONTS.regular, paddingHorizontal: 16, paddingBottom: 16 },
-  state: { alignItems: 'center', gap: 8, padding: 28, backgroundColor: DARK.card, borderRadius: 18 },
+  state: { alignItems: 'center', gap: 8, padding: 28, ...GLASS, borderRadius: 18 },
   stateTitle: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold, textAlign: 'center' },
   stateBody: { color: DARK.muted, fontSize: 14, lineHeight: 21, fontFamily: FONTS.regular, textAlign: 'center' },
-  help: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 8, padding: 14, borderRadius: 16, backgroundColor: DARK.card },
+  help: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 20, marginTop: 8, padding: 14, borderRadius: 16, ...GLASS },
   helpText: { flex: 1, color: DARK.muted, fontSize: 14, lineHeight: 20, fontFamily: FONTS.regular },
   helpLink: { color: DARK.accent, fontFamily: FONTS.semibold },
   inlineError: { color: '#fca5a5', fontSize: 13, fontFamily: FONTS.medium, marginBottom: 6 },

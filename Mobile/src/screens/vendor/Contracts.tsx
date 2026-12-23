@@ -15,7 +15,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { format } from 'date-fns';
-import { COLORS, DARK, FONTS } from '../../constants/colors';
+import { COLORS, DARK, FONTS, GLASS } from '../../constants/colors';
 import { api } from '../../services/api';
 import { ContractsService, apiError, openSignedLink } from '../../services/contracts.service';
 import ContractBody from '../../components/contracts/ContractBody';
@@ -433,7 +433,7 @@ const s = StyleSheet.create({
   h: { color: '#fff', fontSize: 24, fontFamily: FONTS.semibold },
   h1: { color: '#fff', fontSize: 20, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 14, lineHeight: 21, fontFamily: FONTS.regular },
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 8 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 8 },
   cardTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   label: { color: '#fff', fontSize: 16, fontFamily: FONTS.medium, marginTop: 8 },
@@ -441,7 +441,7 @@ const s = StyleSheet.create({
   textarea: { minHeight: 110, paddingVertical: 14, textAlignVertical: 'top', borderRadius: 20 },
   counter: { color: DARK.muted, fontSize: 12, textAlign: 'right', fontFamily: FONTS.regular },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 100, backgroundColor: DARK.card },
+  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 100, ...GLASS },
   chipOn: { backgroundColor: COLORS.primary },
   chipText: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.medium },
   chipTextOn: { color: '#fff' },

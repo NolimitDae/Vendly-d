@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import AddCardSheet from '../../components/AddCardSheet';
 import AddBankSheet from '../../components/AddBankSheet';
 import { GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { BANK_CLEARING_TEXT, isBankAccount, PaymentsService, wholeMoney, type SavedCard } from '../../services/payments.service';
 import { usePaymentSettings } from '../../hooks/usePaymentSettings';
 import { apiMessage } from '../auth/SignIn';
@@ -147,7 +147,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   h2: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
   body: { color: DARK.muted, fontSize: 14, lineHeight: 21, fontFamily: FONTS.regular },
-  empty: { alignItems: 'center', gap: 8, paddingVertical: 28, borderRadius: 16, backgroundColor: DARK.card },
+  empty: { alignItems: 'center', gap: 8, paddingVertical: 28, borderRadius: 16, ...GLASS },
   emptyText: { color: '#fff', fontSize: 16, fontFamily: FONTS.medium },
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: DARK.card, borderWidth: 1, borderColor: DARK.card },
   cardOn: { borderColor: DARK.border },
@@ -156,7 +156,7 @@ const s = StyleSheet.create({
   cardSub: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.semibold },
   bankLink: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'center', paddingVertical: 6 },
-  txLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: DARK.card },
+  txLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, ...GLASS },
   txTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   txSub: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
 });

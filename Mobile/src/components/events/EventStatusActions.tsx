@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
 import { GradientButton } from '../brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventsService, type EventBooking, type EventStatus } from '../../services/events.service';
 import { apiMessage } from '../../screens/auth/SignIn';
 
@@ -192,7 +192,7 @@ export function EventCancelledBanner({ cancelledAt }: { cancelledAt?: string | n
 
 const s = StyleSheet.create({
   cancelled: { borderWidth: 1, borderColor: '#7f1d1d' },
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 12 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 12 },
   title: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   row: { flexDirection: 'row', gap: 10 },
   outline: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: DARK.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 12 },

@@ -1,6 +1,5 @@
 import React, { useId, useState } from 'react';
 import {
-  AccessibilityInfo,
   ActivityIndicator,
   Animated,
   Easing,
@@ -16,7 +15,9 @@ import {
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS } from '../constants/colors';
+import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS, GLASS, GLASS_EDGE } from '../constants/colors';
+import { GlassSheen } from './Glass';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { haptic } from '../utils/haptics';
 
 // Same VM monogram as the website (Front-End/components/brand/Logo.tsx), brighter stops for dark backgrounds.
@@ -144,7 +145,7 @@ export function BrandGradient({ style, children }: { style?: StyleProp<ViewStyle
 
 /**
  * A pressable that sinks slightly while held, like iOS controls and cards: 0.97 in 120 ms ease-out on
- * press-in, back on release. It only animates transform on the native driver, and stays still when
+ * press-in, a springy return on release. It only animates transform on the native driver, and stays still when
  * the iPhone's Reduce Motion setting is on.
  */
 export function PressableScale({
@@ -166,7 +167,7 @@ export function PressableScale({
       onPress={onPress}
       disabled={disabled}
       onPressIn={() => to(scaleTo)}
-      onPressOut={() => to(1)}
+      onPressOut={() => !reduceMotion && Animated.spring(scale, { toValue: 1, stiffness: 320, damping: 14, mass: 0.7, useNativeDriver: true }).start()}
       // a finger drifting a little while pressing shouldn't cancel the tap
       pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
       style={[style, { transform: [{ scale }] }]}
@@ -178,17 +179,6 @@ export function PressableScale({
 
 /** Strong ease-out: responds the instant the finger lands. */
 const PRESS_EASE = Easing.bezier(0.23, 1, 0.32, 1);
-
-/** The iPhone's Reduce Motion setting, kept current while the app runs. */
-export function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  React.useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => sub.remove();
-  }, []);
-  return reduce;
-}
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -221,6 +211,7 @@ export function GradientButton({
       style={[{ opacity: disabled ? 0.4 : 1 }, style]}
     >
       <BrandGradient style={[ui.button, pill && { borderRadius: 100, height: 54 }]}>
+        <GlassSheen radius={pill ? 27 : 23} strong />
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={ui.buttonText}>{title}</Text>}
       </BrandGradient>
     </PressableScale>
@@ -329,7 +320,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
     >
-      {active ? <BrandGradient style={ui.chip}>{inner}</BrandGradient> : <View style={[ui.chip, { backgroundColor: DARK.card }]}>{inner}</View>}
+      {active ? <BrandGradient style={[ui.chip, GLASS_EDGE]}>{inner}</BrandGradient> : <View style={[ui.chip, GLASS]}>{inner}</View>}
     </Pressable>
   );
 }
@@ -370,7 +361,7 @@ export const ui = StyleSheet.create({
   },
   bubbleIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   bubbleText: { color: '#fff', fontSize: 12, lineHeight: 17, fontFamily: FONTS.semibold },
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 8 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 8 },
   button: { height: 56, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
   buttonText: { color: '#fff', fontSize: 16, fontFamily: FONTS.medium },
   outline: {
@@ -395,7 +386,7 @@ export const ui = StyleSheet.create({
     gap: 10,
   },
   input: { flex: 1, color: DARK.text, fontSize: 16, fontFamily: FONTS.regular, paddingVertical: 0 },
-  back: { width: 48, height: 48, borderRadius: 24, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
+  back: { width: 48, height: 48, borderRadius: 24, ...GLASS, alignItems: 'center', justifyContent: 'center' },
   h1: { color: DARK.text, fontSize: 24, lineHeight: 31, fontFamily: FONTS.semibold, textAlign: 'center' },
   body: { color: DARK.text, fontSize: 16, lineHeight: 26, fontFamily: FONTS.regular, textAlign: 'center' },
   muted: { color: DARK.muted, fontSize: 16, fontFamily: FONTS.regular },

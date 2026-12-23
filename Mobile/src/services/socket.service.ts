@@ -1,42 +1,40 @@
 import { io, Socket } from 'socket.io-client';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { freshToken } from './api';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+/** How long to wait before trying again when the server closes the connection (an expired login). */
+const REOPEN_MS = 5000;
+
 let socket: Socket | null = null;
-// the socket being opened right now: callers that arrive while the token is read share it
-let opening: Promise<Socket> | null = null;
 
-async function getSocket(): Promise<Socket> {
-  // `active` covers a socket that is still connecting or reconnecting; opening another one then
-  // would split listeners and joined rooms across two connections.
-  if (socket?.connected || socket?.active) return socket;
-  if (opening) return opening;
-
-  opening = (async () => {
-    const token = await AsyncStorage.getItem('token');
-    socket = io(BASE_URL, {
-      transports: ['websocket'],
-      auth: { token },
-      extraHeaders: { Authorization: `Bearer ${token}` },
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-    });
-    return socket;
-  })();
-  try {
-    return await opening;
-  } finally {
-    opening = null;
-  }
+/** The app's one live connection. It reconnects by itself for as long as someone is signed in. */
+function getSocket(): Socket {
+  // one socket until sign-out, connected or not: a second one would split listeners and joined rooms
+  if (socket) return socket;
+  const s = io(BASE_URL, {
+    transports: ['websocket'],
+    // asked again on every (re)connection, so a long session never reconnects with an expired token
+    auth: (cb) => {
+      freshToken().then((token) => cb({ token }), () => cb({}));
+    },
+    reconnectionDelay: 2000,
+    reconnectionDelayMax: 15000,
+  });
+  // Socket.IO doesn't reconnect by itself when the server is the one that closed it
+  s.on('disconnect', (reason) => {
+    if (reason !== 'io server disconnect') return;
+    setTimeout(async () => {
+      if (socket === s && !s.connected && (await freshToken())) s.connect();
+    }, REOPEN_MS);
+  });
+  socket = s;
+  return s;
 }
 
 export const SocketService = {
-  connect: getSocket,
-
   async joinRoom(conversationId: string) {
-    const s = await getSocket();
+    const s = getSocket();
     s.emit('joinroom', { room_id: conversationId });
   },
 
@@ -46,7 +44,7 @@ export const SocketService = {
   },
 
   async onMessage(cb: (data: any) => void) {
-    const s = await getSocket();
+    const s = getSocket();
     s.on('message', cb);
   },
 
@@ -61,7 +59,7 @@ export const SocketService = {
 
   /** Any other server event: conversationRead, userTyping, userStoppedTyping, pinned, quoteUpdated, connect. */
   async on(event: string, cb: (data: any) => void) {
-    const s = await getSocket();
+    const s = getSocket();
     s.on(event, cb);
   },
 
@@ -71,19 +69,17 @@ export const SocketService = {
 
   /** Typing indicator: the server checks we're in the conversation and tells the others. */
   async emitTyping(conversationId: string) {
-    const s = await getSocket();
+    const s = getSocket();
     s.emit('typing', { conversation_id: conversationId });
   },
 
   async emitStopTyping(conversationId: string) {
-    const s = await getSocket();
+    const s = getSocket();
     s.emit('stopTyping', { conversation_id: conversationId });
   },
 
   disconnect() {
     socket?.disconnect();
     socket = null;
-    // a socket still being opened (e.g. during sign-out) is closed as soon as it exists
-    opening?.then((s) => s.disconnect()).catch(() => {});
   },
 };

@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import { formatDistanceToNow, parseISO } from 'date-fns';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventToolsService, fileSize, type EventFile, type EventRole } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
 import FileViewer from '../FileViewer';
@@ -88,10 +88,10 @@ export default function EventFiles({ eventId, role, readOnly = false }: { eventI
 const s = StyleSheet.create({
   upload: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25, borderWidth: 1, borderStyle: 'dashed', borderColor: DARK.border },
   uploadText: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.semibold },
-  empty: { alignItems: 'center', gap: 6, padding: 24, backgroundColor: DARK.card, borderRadius: 16 },
+  empty: { alignItems: 'center', gap: 6, padding: 24, ...GLASS, borderRadius: 16 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 12, lineHeight: 17, fontFamily: FONTS.regular },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DARK.card, borderRadius: 14, padding: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, ...GLASS, borderRadius: 14, padding: 12 },
   icon: { width: 42, height: 42, borderRadius: 10, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   name: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium },
 });

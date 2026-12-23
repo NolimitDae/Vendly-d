@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { RentalsService, type RentalItem } from '../../services/rentals.service';
 import type { CustomerHomeStackParams } from '../../navigation/types';
 
@@ -103,14 +103,14 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginTop: 8, paddingHorizontal: 14, height: 50, borderRadius: 99, backgroundColor: DARK.field, borderWidth: 1, borderColor: DARK.border },
   searchInput: { flex: 1, color: '#fff', fontSize: 16, fontFamily: FONTS.regular, paddingVertical: 0 },
-  card: { flex: 1, maxWidth: '50%', padding: 10, borderRadius: 16, backgroundColor: DARK.card, gap: 4 },
+  card: { flex: 1, maxWidth: '50%', padding: 10, borderRadius: 16, ...GLASS, gap: 4 },
   image: { height: 120, borderRadius: 12, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   price: { position: 'absolute', top: 8, left: 8, backgroundColor: '#F6F8FA', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   priceText: { color: '#030303', fontSize: 11, fontFamily: FONTS.semibold },
   title: { color: '#fff', fontSize: 14, lineHeight: 20, fontFamily: FONTS.semibold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { flex: 1, color: DARK.muted, fontSize: 12, fontFamily: FONTS.regular },
-  empty: { alignItems: 'center', gap: 8, padding: 32, backgroundColor: DARK.card, borderRadius: 16 },
+  empty: { alignItems: 'center', gap: 8, padding: 32, ...GLASS, borderRadius: 16 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold, textAlign: 'center' },
   emptyText: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular, textAlign: 'center' },
 });

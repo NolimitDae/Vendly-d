@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { GradientButton } from '../brand';
 import { BookingService } from '../../services/booking.service';
 import { ContractsService, apiError, type SignaturePayload } from '../../services/contracts.service';
@@ -232,7 +232,7 @@ export default function RequestChangesCard({ bookingId, role, bookingStatus, oth
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 12 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { flex: 1, fontSize: 16, fontFamily: FONTS.semibold, color: '#fff' },
   muted: { fontSize: 13, lineHeight: 19, color: DARK.muted, fontFamily: FONTS.regular },

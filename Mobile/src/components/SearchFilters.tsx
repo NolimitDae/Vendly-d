@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import { Chip, ui } from './brand';
 import MonthCalendar from './MonthCalendar';
-import { DARK, FONTS } from '../constants/colors';
+import { DARK, FONTS, GLASS } from '../constants/colors';
 import { dayKey } from '../services/rentals.service';
 
 export interface Filters {
@@ -133,6 +133,6 @@ export default function SearchFilters({ value, onChange }: { value: Filters; onC
 
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  calendar: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  calendar: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   hint: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.medium },
 });

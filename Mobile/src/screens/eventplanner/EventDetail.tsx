@@ -15,7 +15,7 @@ import { useRoute, useFocusEffect, useNavigation } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { COLORS, DARK, FONTS } from '../../constants/colors';
+import { COLORS, DARK, FONTS, GLASS } from '../../constants/colors';
 import { GradientButton } from '../../components/brand';
 import EventContractsCard from '../../components/contracts/EventContractsCard';
 import RunOfShow from '../../components/events/RunOfShow';
@@ -572,7 +572,7 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DARK.bg },
   emptyText: { color: '#fff', fontSize: 18, fontFamily: FONTS.medium, textAlign: 'center' },
   emptyHint: { color: DARK.muted, fontSize: 14, lineHeight: 21, fontFamily: FONTS.regular, textAlign: 'center' },
-  emptyCard: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 20, backgroundColor: DARK.card },
+  emptyCard: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 20, ...GLASS },
   header: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 16, gap: 8, backgroundColor: DARK.bg },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   backBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
@@ -583,7 +583,7 @@ const s = StyleSheet.create({
   badgeText: { color: '#fff', fontSize: 12, fontFamily: FONTS.semibold },
   tabs: { marginHorizontal: 16, marginBottom: 16 },
   sectionNote: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.medium },
-  infoCard: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
+  infoCard: { ...GLASS, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
   infoCardTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   progressLabel: { color: '#fff', fontSize: 14, fontFamily: FONTS.regular, flex: 1 },
@@ -594,7 +594,7 @@ const s = StyleSheet.create({
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailLabel: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.regular, width: 70 },
   detailValue: { flex: 1, color: '#fff', fontSize: 14, fontFamily: FONTS.medium, textAlign: 'right' },
-  vendorCard: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 12 },
+  vendorCard: { ...GLASS, borderRadius: 16, padding: 14, gap: 12 },
   vendorHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   vendorAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   vendorInitial: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
@@ -603,19 +603,19 @@ const s = StyleSheet.create({
   vendorFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderTopColor: DARK.field },
   vendorPrice: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   vendorAmount: { color: DARK.accent, fontSize: 13, fontFamily: FONTS.medium },
-  budgetSummary: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 8, marginBottom: 12 },
+  budgetSummary: { ...GLASS, borderRadius: 16, padding: 16, gap: 8, marginBottom: 12 },
   budgetSumRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   budgetSumLabel: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.regular },
   budgetSumValue: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   overBudgetWarn: { color: '#fca5a5', fontSize: 13, fontFamily: FONTS.medium },
-  budgetItemCard: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 6, marginBottom: 10 },
+  budgetItemCard: { ...GLASS, borderRadius: 16, padding: 14, gap: 6, marginBottom: 10 },
   budgetItemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   budgetItemCategory: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   budgetItemAmt: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   budgetItemNote: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
   addBtn: { height: 50, borderRadius: 100, borderWidth: 1, borderColor: DARK.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 12 },
   addBtnText: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
-  addCard: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
+  addCard: { ...GLASS, borderRadius: 16, padding: 16, gap: 10, marginBottom: 12 },
   addCardTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   label: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium },
   input: { height: 50, borderRadius: 25, paddingHorizontal: 16, fontSize: 15, color: '#fff', backgroundColor: DARK.field, fontFamily: FONTS.regular },
@@ -625,7 +625,7 @@ const s = StyleSheet.create({
   cancelBtn: { flex: 1, height: 48, borderRadius: 24, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
   cancelBtnText: { color: DARK.accent, fontSize: 15, fontFamily: FONTS.medium },
   taskGroupLabel: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.semibold, letterSpacing: 1, marginTop: 8, marginBottom: 6 },
-  taskCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: DARK.card, marginBottom: 8 },
+  taskCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, ...GLASS, marginBottom: 8 },
   taskCardDone: { opacity: 0.6 },
   taskCheckbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: DARK.accent, alignItems: 'center', justifyContent: 'center' },
   taskCheckboxDone: { backgroundColor: DARK.accent, borderColor: DARK.accent },

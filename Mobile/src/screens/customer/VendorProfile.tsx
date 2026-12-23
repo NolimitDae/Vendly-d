@@ -5,7 +5,7 @@ import { DetailScreenSkeleton } from '../../components/Skeleton';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChatBubble, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { openChatWith } from '../../navigation/openChat';
 import { MarketplaceService, type VendorProfile as Vendor } from '../../services/marketplace.service';
 import type { CustomerHomeStackParams } from '../../navigation/types';
@@ -300,7 +300,7 @@ const s = StyleSheet.create({
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   section: { paddingTop: 20, marginTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DARK.field, gap: 8 },
   sectionTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
-  pkg: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: DARK.card, marginTop: 4 },
+  pkg: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, ...GLASS, marginTop: 4 },
   pkgImg: { width: 70, height: 70, borderRadius: 10, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   pkgTitle: { color: '#fff', fontSize: 14, fontFamily: FONTS.semibold },
   pkgPrice: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },

@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { addDays, addMonths, format, getDay, isAfter, isBefore, isSameDay, isSameMonth, startOfDay, startOfMonth } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, Card, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { api } from '../../services/api';
 import type { VendorDashboardStackParams } from '../../navigation/types';
 import { SEVENTH } from '../../utils/grid';
@@ -178,7 +178,7 @@ export default function Availability() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   lead: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: DARK.card },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, ...GLASS },
   noteText: { flex: 1, color: '#fff', fontSize: 12, lineHeight: 18, fontFamily: FONTS.medium },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthBtn: { width: 44, height: 44, borderRadius: 12, backgroundColor: DARK.card, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: DARK.border },
@@ -193,7 +193,7 @@ const s = StyleSheet.create({
   muted: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
   outline: { flex: 1, height: 56, borderRadius: 28, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
   outlineText: { color: DARK.accent, fontSize: 16, fontFamily: FONTS.medium },
-  block: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, backgroundColor: DARK.card },
+  block: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, ...GLASS },
   blockText: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium },
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.semibold },
 });

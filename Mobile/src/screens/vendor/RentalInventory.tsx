@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { RentalsService, type RentalItem } from '../../services/rentals.service';
 import type { VendorDashboardStackParams } from '../../navigation/types';
 import LicenceNotice from '../../components/LicenceNotice';
@@ -124,9 +124,9 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   add: { width: 44, height: 44, borderRadius: 22, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row', gap: 10, marginBottom: 4 },
-  stat: { flex: 1, backgroundColor: DARK.card, borderRadius: 14, padding: 12, gap: 2 },
+  stat: { flex: 1, ...GLASS, borderRadius: 14, padding: 12, gap: 2 },
   statValue: { color: '#fff', fontSize: 20, fontFamily: FONTS.bold },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DARK.card, borderRadius: 16, padding: 12 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, ...GLASS, borderRadius: 16, padding: 12 },
   thumb: { width: 72, height: 72, borderRadius: 12, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.regular },
@@ -134,7 +134,7 @@ const s = StyleSheet.create({
   barFill: { height: 5, borderRadius: 3, backgroundColor: DARK.accent },
   pill: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, alignSelf: 'flex-start' },
   pillText: { fontSize: 11, fontFamily: FONTS.semibold },
-  empty: { alignItems: 'center', gap: 8, padding: 28, backgroundColor: DARK.card, borderRadius: 20 },
+  empty: { alignItems: 'center', gap: 8, padding: 28, ...GLASS, borderRadius: 20 },
   emptyTitle: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
   emptyText: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular, textAlign: 'center' },
 });

@@ -15,7 +15,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS, GLASS_EDGE } from '../../constants/colors';
+import { Glow, Rise } from '../../components/Glass';
 import { BrandGradient, PressableScale } from '../../components/brand';
 import { ListingCardSkeleton } from '../../components/Skeleton';
 import { useFeature } from '../../hooks/useFeature';
@@ -151,6 +152,7 @@ export default function CustomerHome() {
         <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={DARK.accent} />
       }
     >
+      <Glow />
       {/* Greeting */}
       <View style={s.header}>
         <View style={s.greeting}>
@@ -324,7 +326,7 @@ export default function CustomerHome() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 12, paddingRight: 20 }}
               style={{ marginRight: -20 }}
-              renderItem={({ item }) => <ServiceCard item={item} onPress={() => nav.navigate('ListingDetail', { listingId: item.id })} />}
+              renderItem={({ item, index }) => <Rise index={index}><ServiceCard item={item} onPress={() => nav.navigate('ListingDetail', { listingId: item.id })} /></Rise>}
             />
           )}
         </View>
@@ -393,7 +395,7 @@ export default function CustomerHome() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 12, paddingRight: 20 }}
             style={{ marginRight: -20 }}
-            renderItem={({ item }) => <ServiceCard item={item} onPress={() => nav.navigate('ListingDetail', { listingId: item.id })} />}
+            renderItem={({ item, index }) => <Rise index={index}><ServiceCard item={item} onPress={() => nav.navigate('ListingDetail', { listingId: item.id })} /></Rise>}
           />
         )}
       </View>
@@ -486,12 +488,12 @@ const s = StyleSheet.create({
   bannerPhoto: { width: 117, height: 154, alignSelf: 'flex-end', marginRight: 18, overflow: 'hidden' },
   bannerPhotoImg: { position: 'absolute', top: 0, left: '-8%', width: '271%', height: '100%' },
   section: { marginTop: 24, paddingHorizontal: 20, gap: 16 },
-  rentals: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginTop: 24, padding: 14, borderRadius: 16, backgroundColor: DARK.card, borderWidth: 1, borderColor: DARK.field },
+  rentals: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 20, marginTop: 24, padding: 14, borderRadius: 16, ...GLASS },
   rentalsIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   rentalsTitle: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   rentalsBody: { color: DARK.muted, fontSize: 12, lineHeight: 17, fontFamily: FONTS.regular },
   sectionTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
-  locate: { flexDirection: 'row', gap: 14, marginHorizontal: 20, marginTop: 24, padding: 14, borderRadius: 16, backgroundColor: DARK.card, borderWidth: 1, borderColor: DARK.field },
+  locate: { flexDirection: 'row', gap: 14, marginHorizontal: 20, marginTop: 24, padding: 14, borderRadius: 16, ...GLASS },
   locateActions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 },
   locateBtn: { minHeight: 36, minWidth: 120, paddingHorizontal: 14, borderRadius: 99, backgroundColor: DARK.accent, alignItems: 'center', justifyContent: 'center' },
   locateBtnText: { color: '#fff', fontSize: 13, fontFamily: FONTS.semibold },
@@ -503,7 +505,7 @@ const s = StyleSheet.create({
   tile: {
     height: 104,
     borderRadius: 12,
-    backgroundColor: DARK.card,
+    ...GLASS,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
@@ -515,17 +517,17 @@ const s = StyleSheet.create({
     marginTop: -4,
     height: 56,
     borderRadius: 12,
-    backgroundColor: DARK.card,
+    ...GLASS,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   othersText: { color: DARK.muted, fontSize: 18, fontFamily: FONTS.medium },
-  empty: { alignItems: 'center', paddingVertical: 32, gap: 10, backgroundColor: DARK.card, borderRadius: 16 },
+  empty: { alignItems: 'center', paddingVertical: 32, gap: 10, ...GLASS, borderRadius: 16 },
   emptyText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.medium },
   // photo edge to edge at the top, fading into the card; no frame around it
-  card: { width: 243, borderRadius: 22, backgroundColor: DARK.card, overflow: 'hidden' },
+  card: { width: 243, borderRadius: 22, backgroundColor: DARK.card, ...GLASS_EDGE, overflow: 'hidden' },
   cardImage: {
     height: 150,
     backgroundColor: DARK.field,

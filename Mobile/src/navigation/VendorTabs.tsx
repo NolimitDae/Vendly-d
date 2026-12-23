@@ -87,7 +87,8 @@ function MessagesNavigator() {
   return (
     <MsgStack.Navigator screenListeners={backToOrigin} screenOptions={STACK}>
       <MsgStack.Screen name="ChatList" component={ChatList} />
-      <MsgStack.Screen name="ChatDetail" component={ChatDetail} />
+      {/* one screen per chat: a push for another chat must not reuse this one, with its half-typed message */}
+      <MsgStack.Screen name="ChatDetail" component={ChatDetail} getId={({ params }) => (params as { conversationId?: string } | undefined)?.conversationId} />
     </MsgStack.Navigator>
   );
 }

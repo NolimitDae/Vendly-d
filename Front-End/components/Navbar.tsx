@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { isLoggedIn as hasSession, signOut } from "@/lib/session";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HiOutlineMenu, HiX } from "react-icons/hi";
 import Image from "next/image";
 import Logo from "@/components/brand/Logo";
@@ -114,6 +114,25 @@ export default function Navbar() {
   const [bellOpen, setBellOpen] = useState(false);
   const { notifications, unread, markAsRead, markAllAsRead } = useNotifications();
 
+  // an open menu closes on Escape, or on a click anywhere outside the two of them
+  const menus = useRef<HTMLDivElement>(null);
+  const anyOpen = bellOpen || userMenuOpen;
+  useEffect(() => {
+    if (!anyOpen) return;
+    const close = () => {
+      setBellOpen(false);
+      setUserMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onPress = (e: PointerEvent) => !menus.current?.contains(e.target as Node) && close();
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPress);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPress);
+    };
+  }, [anyOpen]);
+
   useEffect(() => {
     const update = () =>
       setHash(typeof window !== "undefined" ? window.location.hash : "");
@@ -217,7 +236,7 @@ export default function Navbar() {
         </GlideNav>
 
         {/* Right side */}
-        <div className="hidden lg:flex items-center gap-3">
+        <div ref={menus} className="hidden lg:flex items-center gap-3">
           <ThemeToggle />
 
           {user ? (
@@ -319,7 +338,7 @@ export default function Navbar() {
 
             <div className="relative">
               <button
-                onClick={() => setUserMenuOpen((o) => !o)}
+                onClick={() => { setUserMenuOpen((o) => !o); setBellOpen(false); }}
                 className="flex items-center gap-2 px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition text-sm font-medium text-gray-700 dark:text-gray-200"
               >
                 <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">

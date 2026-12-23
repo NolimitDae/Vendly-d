@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useReducer, u
 import { Alert, AppState } from 'react-native';
 import { guestSession, setAuthStart } from './guest';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api, TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY, PUSH_TOKEN_KEY } from '../services/api';
+import { api, onSessionLost, TOKEN_KEY, REFRESH_TOKEN_KEY, USER_KEY, PUSH_TOKEN_KEY } from '../services/api';
 import { SocketService } from '../services/socket.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -143,6 +143,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     })();
+  }, []);
+
+  // the server ended this login (expired, or signed out from another device): back to sign-in, not empty screens
+  useEffect(() => {
+    onSessionLost(() => {
+      SocketService.disconnect();
+      dispatch({ type: 'LOGOUT' });
+    });
+    return () => onSessionLost(null);
   }, []);
 
   const login = useCallback(async (token: string, user: AuthUser, refreshToken?: string) => {

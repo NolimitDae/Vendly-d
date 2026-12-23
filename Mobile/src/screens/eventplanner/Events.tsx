@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventsService, type Event, type EventStatus } from '../../services/events.service';
 import { EventCard } from './Home';
 import SlidingTabs from '../../components/SlidingTabs';
@@ -85,7 +85,7 @@ export default function MyEvents() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
-  empty: { marginHorizontal: 20, paddingVertical: 60, alignItems: 'center', gap: 14, borderRadius: 24, backgroundColor: DARK.card },
+  empty: { marginHorizontal: 20, paddingVertical: 60, alignItems: 'center', gap: 14, borderRadius: 24, ...GLASS },
   emptyText: { color: '#fff', fontSize: 20, fontFamily: FONTS.medium },
   emptyBtn: { height: 48, paddingHorizontal: 22, borderRadius: 24, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },
   emptyBtnText: { color: DARK.accent, fontSize: 16, fontFamily: FONTS.medium },

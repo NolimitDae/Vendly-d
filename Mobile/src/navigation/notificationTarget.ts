@@ -41,6 +41,7 @@ export function notificationTarget(
     }
     case 'event_request':
       // a customer near the vendor asked for quotes
+      if (planner) return null;
       return vendor ? { tab: 'ProfileTab', screen: 'QuoteRequests' } : { tab: 'ProfileTab', screen: 'EventRequests' };
     case 'identity':
       // ID check reviewed: approved opens role switching, rejected opens the upload again

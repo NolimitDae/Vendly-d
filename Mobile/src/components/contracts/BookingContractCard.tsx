@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, Touchabl
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { COLORS, DARK, FONTS } from '../../constants/colors';
+import { COLORS, DARK, FONTS, GLASS } from '../../constants/colors';
 import { BookingService } from '../../services/booking.service';
 import { ContractsService, SignaturePayload, apiError, openSignedLink } from '../../services/contracts.service';
 import ContractBody from './ContractBody';
@@ -271,7 +271,7 @@ export default function BookingContractCard({ bookingId, role, bookingStatus, on
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 6 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 6 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 16, fontFamily: FONTS.semibold, color: '#fff' },

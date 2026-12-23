@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS_EDGE } from '../../constants/colors';
+import { Glow } from '../../components/Glass';
 import { BookingService, type Booking, type BookingStatus } from '../../services/booking.service';
 import type { VendorBookingsStackParams } from '../../navigation/types';
 import { bookingWhen } from '../customer/Bookings';
@@ -86,6 +87,7 @@ export default function VendorBookings() {
 
   return (
     <View style={s.root}>
+      <Glow />
       <FlatList showsVerticalScrollIndicator={false}
         data={items}
         keyExtractor={(b) => b.id}
@@ -190,7 +192,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 48, gap: 8 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   emptyText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.regular, textAlign: 'center' },
-  card: { borderRadius: 20, backgroundColor: DARK.card, overflow: 'hidden' },
+  card: { borderRadius: 20, backgroundColor: DARK.card, ...GLASS_EDGE, overflow: 'hidden' },
   when: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: DARK.field },
   whenText: { color: '#fff', fontSize: 15, fontFamily: FONTS.medium },
   body: { padding: 16, gap: 16 },

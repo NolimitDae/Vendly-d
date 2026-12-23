@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Field, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { api } from '../../services/api';
 import { apiMessage } from '../auth/SignIn';
 
@@ -208,7 +208,7 @@ export default function TwoFactor({ navigation }: { navigation: NativeStackNavig
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   lead: { color: '#fff', fontSize: 20, lineHeight: 30, fontFamily: FONTS.medium },
-  card: { backgroundColor: DARK.card, borderRadius: 16, padding: 16, gap: 10 },
+  card: { ...GLASS, borderRadius: 16, padding: 16, gap: 10 },
   key: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold, letterSpacing: 1 },
   qr: { width: 160, height: 160, alignSelf: 'center', borderRadius: 8, backgroundColor: '#fff' },
   codes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/brand';
 import TestBadge from '../../components/TestBadge';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { MarketplaceService, type SavedListing, type SavedVendor } from '../../services/marketplace.service';
 import { openInTab } from '../../navigation/crossTab';
 import SlidingTabs from '../../components/SlidingTabs';
@@ -150,8 +150,8 @@ export default function Favorites() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   tabs: { marginHorizontal: 20, marginTop: 12 },
-  empty: { alignItems: 'center', gap: 8, padding: 28, backgroundColor: DARK.card, borderRadius: 18 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DARK.card, borderRadius: 16, padding: 12 },
+  empty: { alignItems: 'center', gap: 8, padding: 28, ...GLASS, borderRadius: 18 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, ...GLASS, borderRadius: 16, padding: 12 },
   thumb: { width: 64, height: 64, borderRadius: 12, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   initial: { color: '#fff', fontSize: 22, fontFamily: FONTS.semibold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },

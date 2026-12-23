@@ -8,7 +8,7 @@ import { Chip, Field, GradientButton, ScreenHeader, ui } from '../../components/
 import MonthCalendar from '../../components/MonthCalendar';
 import LocationPicker, { type PickedPlace } from '../../components/LocationPicker';
 import { PlanResultsList } from '../../components/planning/PlanItems';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { dayKey } from '../../services/rentals.service';
 import { apiError } from '../../services/contracts.service';
 import { PLAN_EVENT_TYPES, PlanningService, money, searchParamsFor, type ChecklistRequest, type Plan } from '../../services/planning.service';
@@ -163,7 +163,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   intro: { color: DARK.muted, fontSize: 14, lineHeight: 20, fontFamily: FONTS.regular },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  calendar: { backgroundColor: DARK.card, borderRadius: 16, padding: 14 },
+  calendar: { ...GLASS, borderRadius: 16, padding: 14 },
   error: { color: '#FCA5A5', fontSize: 14, fontFamily: FONTS.medium },
   heading: { color: '#fff', fontSize: 20, fontFamily: FONTS.semibold },
   note: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.regular },

@@ -7,7 +7,9 @@ import { format, parseISO } from 'date-fns';
 import { vendorAnswersWithin } from '../../utils/requests';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import LoadFailed from '../../components/LoadFailed';
+import { DARK, FONTS, GLASS_EDGE } from '../../constants/colors';
+import { Glow, Rise } from '../../components/Glass';
 import { BookingService, type Booking, type BookingStatus } from '../../services/booking.service';
 import type { CustomerBookingsStackParams } from '../../navigation/types';
 import CancelBookingSheet from '../../components/booking/CancelBookingSheet';
@@ -47,6 +49,7 @@ export default function CustomerBookings() {
   const [tab, setTab] = useState<CustomerTab>('upcoming');
   const [all, setAll] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // the booking whose cancel sheet (refund preview and reason) is open
   const [cancelling, setCancelling] = useState<Booking | null>(null);
@@ -56,8 +59,10 @@ export default function CustomerBookings() {
     try {
       const res = await BookingService.getMyBookingsAsCustomer({ limit: 100 });
       if (res.data?.success) setAll(res.data.data ?? []);
+      setFailed(false);
     } catch {
       // keep what we have
+      setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -76,6 +81,7 @@ export default function CustomerBookings() {
 
   return (
     <View style={s.root}>
+      <Glow />
       <CancelBookingSheet
         bookingId={cancelling?.id ?? null}
         role="CUSTOMER"
@@ -107,6 +113,8 @@ export default function CustomerBookings() {
         ListEmptyComponent={
           loading ? (
             <ActivityIndicator color={DARK.accent} style={{ marginTop: 40 }} />
+          ) : failed && !all.length ? (
+            <LoadFailed what="your bookings" onRetry={() => { setLoading(true); load(); }} />
           ) : (
             <View style={s.empty}>
               <Ionicons name="calendar-outline" size={44} color={DARK.muted} />
@@ -115,7 +123,8 @@ export default function CustomerBookings() {
             </View>
           )
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <Rise index={index}>
           <View style={s.card}>
             <View style={s.when}>
               <Ionicons name="time-outline" size={20} color="#fff" />
@@ -158,6 +167,7 @@ export default function CustomerBookings() {
               </View>
             </View>
           </View>
+          </Rise>
         )}
       />
     </View>
@@ -188,7 +198,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 48, gap: 8 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   emptyText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.regular, textAlign: 'center' },
-  card: { borderRadius: 20, backgroundColor: DARK.card, overflow: 'hidden' },
+  card: { borderRadius: 20, backgroundColor: DARK.card, ...GLASS_EDGE, overflow: 'hidden' },
   when: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: DARK.field },
   whenText: { color: '#fff', fontSize: 15, fontFamily: FONTS.medium },
   body: { padding: 16, gap: 16 },

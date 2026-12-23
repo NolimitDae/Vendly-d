@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Field, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventToolsService, MAX_TEAM_SIZE, type TeamVendor } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
 import type { EventPlannerStackParams } from '../../navigation/types';
@@ -160,7 +160,7 @@ function VendorRow({ vendor, children }: { vendor: TeamVendor; children: React.R
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
   muted: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: DARK.card },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, ...GLASS },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   name: { color: '#fff', fontSize: 14, fontFamily: FONTS.semibold },

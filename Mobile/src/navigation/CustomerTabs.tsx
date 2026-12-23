@@ -100,7 +100,8 @@ function MessagesNavigator() {
   return (
     <MessagesStack.Navigator screenListeners={backToOrigin} screenOptions={{ headerShown: false, ...SLIDE, contentStyle: { backgroundColor: DARK.bg } }}>
       <MessagesStack.Screen name="ChatList" component={ChatList} />
-      <MessagesStack.Screen name="ChatDetail" component={ChatDetail} />
+      {/* one screen per chat: a push for another chat must not reuse this one, with its half-typed message */}
+      <MessagesStack.Screen name="ChatDetail" component={ChatDetail} getId={({ params }) => (params as { conversationId?: string } | undefined)?.conversationId} />
       {/* booking a quote from a chat stays on this tab, so Back returns to the chat */}
       <MessagesStack.Screen name="SelectDate" component={SelectDate as React.ComponentType<any>} />
       <MessagesStack.Screen name="BookingDetails" component={BookingDetails as React.ComponentType<any>} />

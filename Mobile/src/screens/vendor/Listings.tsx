@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { api } from '../../services/api';
 import type { VendorDashboardStackParams } from '../../navigation/types';
 import LicenceNotice from '../../components/LicenceNotice';
@@ -159,7 +159,7 @@ const s = StyleSheet.create({
   body: { color: '#fff', fontSize: 15, lineHeight: 23, fontFamily: FONTS.regular },
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 32, gap: 8 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
-  card: { marginHorizontal: 20, padding: 12, borderRadius: 20, backgroundColor: DARK.card, gap: 12 },
+  card: { marginHorizontal: 20, padding: 12, borderRadius: 20, ...GLASS, gap: 12 },
   photo: { height: 180, borderRadius: 14, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1, color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },

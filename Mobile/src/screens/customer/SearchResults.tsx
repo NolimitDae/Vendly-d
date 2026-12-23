@@ -9,7 +9,7 @@ import { ResultRowSkeleton } from '../../components/Skeleton';
 import TestBadge from '../../components/TestBadge';
 import PhotoFade from '../../components/PhotoFade';
 import SearchSuggestions from '../../components/SearchSuggestions';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS, GLASS_EDGE } from '../../constants/colors';
 import { useSaved } from '../../hooks/useSaved';
 import { MarketplaceService, vendorName, type Category, type Listing, type VendorHit } from '../../services/marketplace.service';
 import type { CustomerHomeStackParams } from '../../navigation/types';
@@ -279,7 +279,7 @@ export function ResultCard({ item, saved, onSave, onPress }: { item: Listing; sa
 const s = StyleSheet.create({
   testBadge: { position: 'absolute', bottom: 10, left: 10 },
   sectionTitle: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold, marginHorizontal: 20 },
-  vendor: { width: 250, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, backgroundColor: DARK.card },
+  vendor: { width: 250, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 22, ...GLASS },
   vendorPhoto: { width: 52, height: 52, borderRadius: 26, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   vendorInitial: { color: '#fff', fontSize: 20, fontFamily: FONTS.semibold },
   vendorName: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
@@ -308,7 +308,7 @@ const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingVertical: 48, gap: 10 },
   emptyText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.medium },
   // photo edge to edge at the top, fading into the card; no frame around it
-  card: { marginHorizontal: 20, borderRadius: 22, backgroundColor: DARK.card, overflow: 'hidden' },
+  card: { marginHorizontal: 20, borderRadius: 22, backgroundColor: DARK.card, ...GLASS_EDGE, overflow: 'hidden' },
   photo: { height: 210, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   body: { paddingHorizontal: 16, paddingBottom: 16, gap: 8 },
   price: { position: 'absolute', top: 10, left: 10, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 99, paddingHorizontal: 10, paddingVertical: 5 },

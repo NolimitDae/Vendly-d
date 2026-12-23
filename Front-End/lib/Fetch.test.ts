@@ -96,6 +96,14 @@ describe("Fetch with the HttpOnly login cookie", () => {
     expect(calls.some((c) => c.url === "/api/auth/logout")).toBe(false);
   });
 
+  it.each([500, 429])("keeps the login when the refresh only failed for now (%i)", async (status) => {
+    CookieHelper.set({ key: "vendly_logged_in", value: "1" });
+    handler = (config) => (config.url?.endsWith("/auth/refresh-token") ? { status, data: {} } : { status: 401, data: {} });
+
+    await expect(Fetch.get("/bookings", auth())).rejects.toBeInstanceOf(AxiosError);
+    expect(CookieHelper.get({ key: "vendly_logged_in" })).toBe("1");
+  });
+
   it("a request that is still refused after a refresh doesn't sign out on the server either", async () => {
     CookieHelper.set({ key: "vendly_logged_in", value: "1" });
     handler = (config) => (config.url?.endsWith("/auth/refresh-token") ? { status: 201, data: { success: true } } : { status: 401, data: {} });

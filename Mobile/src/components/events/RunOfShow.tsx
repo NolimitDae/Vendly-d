@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View 
 import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import { Chip, GradientButton, ui } from '../brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventToolsService, type EventRole, type TimelineItem } from '../../services/eventTools.service';
 import { apiError } from '../../services/contracts.service';
 
@@ -169,7 +169,7 @@ export default function RunOfShow({
 }
 
 const s = StyleSheet.create({
-  empty: { alignItems: 'center', gap: 6, padding: 24, backgroundColor: DARK.card, borderRadius: 16 },
+  empty: { alignItems: 'center', gap: 6, padding: 24, ...GLASS, borderRadius: 16 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.regular, textAlign: 'left' },
   row: { flexDirection: 'row', gap: 10 },
@@ -181,13 +181,13 @@ const s = StyleSheet.create({
   dotDone: { backgroundColor: '#5BD69A', borderColor: '#5BD69A' },
   dotMine: { borderColor: DARK.accent },
   line: { flex: 1, width: 2, backgroundColor: DARK.field, marginTop: 2 },
-  card: { flex: 1, backgroundColor: DARK.card, borderRadius: 14, padding: 12, gap: 4, marginBottom: 4 },
+  card: { flex: 1, ...GLASS, borderRadius: 14, padding: 12, gap: 4, marginBottom: 4 },
   cardMine: { borderWidth: 1, borderColor: DARK.border },
   title: { flex: 1, color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   titleDone: { color: DARK.muted, textDecorationLine: 'line-through' },
   vendor: { color: DARK.accent, fontSize: 12, fontFamily: FONTS.semibold },
   notes: { color: '#E9DDEB', fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular },
-  form: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  form: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   formTitle: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cancel: { height: 52, paddingHorizontal: 18, borderRadius: 26, borderWidth: 1, borderColor: DARK.border, alignItems: 'center', justifyContent: 'center' },

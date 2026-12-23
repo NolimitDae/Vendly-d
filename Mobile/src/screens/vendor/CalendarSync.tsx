@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Card, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { CalendarSyncService, type CalendarSyncInfo } from '../../services/calendarSync.service';
 import type { VendorProfileStackParams } from '../../navigation/types';
 import { apiMessage } from '../auth/SignIn';
@@ -180,7 +180,7 @@ export default function CalendarSync() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
-  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, backgroundColor: DARK.card },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, ...GLASS },
   noteText: { flex: 1, color: '#fff', fontSize: 12, lineHeight: 18, fontFamily: FONTS.medium },
   h2: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   body: { flex: 1, color: '#fff', fontSize: 14, fontFamily: FONTS.medium },

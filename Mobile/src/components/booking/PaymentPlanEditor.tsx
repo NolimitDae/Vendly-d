@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, Vie
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import { addDays, parseISO } from 'date-fns';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { addRow, evenRows, MAX_PLAN_PAYMENTS, MIN_PLAN_PAYMENT, money, planDate, remainder, type PlanDraftRow } from '../../utils/paymentPlan';
 
 interface Props {
@@ -113,7 +113,7 @@ const s = StyleSheet.create({
   label: { color: '#fff', fontSize: 14, fontFamily: FONTS.semibold },
   value: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium, flexShrink: 1 },
   link: { color: DARK.accent, fontSize: 13, fontFamily: FONTS.medium },
-  row: { backgroundColor: DARK.card, borderRadius: 16, padding: 14, gap: 10 },
+  row: { ...GLASS, borderRadius: 16, padding: 14, gap: 10 },
   field: { height: 48, borderRadius: 16, backgroundColor: DARK.field, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { flex: 1, color: '#fff', fontSize: 15, fontFamily: FONTS.regular },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

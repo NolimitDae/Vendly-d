@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import { DARK } from '../constants/colors';
+import { DARK, GLASS, GLASS_EDGE } from '../constants/colors';
 
 /** A softly pulsing placeholder block shown while content loads. */
 export function Skeleton({ width = '100%', height = 14, radius = 8, style }: { width?: DimensionValue; height?: DimensionValue; radius?: number; style?: StyleProp<ViewStyle> }) {
@@ -67,7 +67,7 @@ export function DetailScreenSkeleton({ topInset = 0 }: { topInset?: number }) {
 }
 
 const s = StyleSheet.create({
-  card: { borderRadius: 22, backgroundColor: DARK.card, overflow: 'hidden' },
+  card: { borderRadius: 22, backgroundColor: DARK.card, ...GLASS_EDGE, overflow: 'hidden' },
   detail: { flex: 1, backgroundColor: DARK.bg },
-  row: { flexDirection: 'row', gap: 12, marginHorizontal: 20, padding: 12, borderRadius: 16, backgroundColor: DARK.card },
+  row: { flexDirection: 'row', gap: 12, marginHorizontal: 20, padding: 12, borderRadius: 16, ...GLASS },
 });

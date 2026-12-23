@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { ContractsService, apiError, openSignedLink } from '../../services/contracts.service';
 import ContractStatusBadge from './ContractStatusBadge';
 
@@ -93,7 +93,7 @@ export default function EventContractsCard({ eventId }: { eventId: string }) {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: DARK.card, borderRadius: 18, padding: 16, gap: 10, marginTop: 12 },
+  card: { ...GLASS, borderRadius: 18, padding: 16, gap: 10, marginTop: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 15, fontFamily: FONTS.semibold, color: '#fff' },

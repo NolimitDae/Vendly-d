@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import { ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { useOnboarding } from '../../context/OnboardingContext';
@@ -135,10 +135,10 @@ export default function Inbox() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
-  empty: { alignItems: 'center', gap: 8, padding: 28, backgroundColor: DARK.card, borderRadius: 18 },
+  empty: { alignItems: 'center', gap: 8, padding: 28, ...GLASS, borderRadius: 18 },
   emptyTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: DARK.card, borderRadius: 16, padding: 14 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, ...GLASS, borderRadius: 16, padding: 14 },
   rowUnread: { borderWidth: 1, borderColor: DARK.border },
   icon: { width: 40, height: 40, borderRadius: 12, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   title: { color: '#E9DDEB', fontSize: 15, fontFamily: FONTS.semibold },

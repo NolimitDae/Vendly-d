@@ -6,6 +6,7 @@ import { addDays, format, startOfDay } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Card, Chip, Field, GradientButton, ScreenHeader, ui } from '../../components/brand';
 import MonthCalendar from '../../components/MonthCalendar';
+import LoadFailed from '../../components/LoadFailed';
 import { DARK, FONTS } from '../../constants/colors';
 import { MarketplaceService, type Category } from '../../services/marketplace.service';
 import { EventRequestsService, eventDay, usd, type MyEventRequest } from '../../services/eventRequests.service';
@@ -17,6 +18,7 @@ export default function EventRequests({ navigation }: { navigation: NativeStackN
   const insets = useSafeAreaInsets();
   const [categories, setCategories] = useState<Category[]>([]);
   const [requests, setRequests] = useState<MyEventRequest[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [date, setDate] = useState<Date | null>(null);
   const [location, setLocation] = useState('');
@@ -27,8 +29,11 @@ export default function EventRequests({ navigation }: { navigation: NativeStackN
 
   const load = useCallback(() => {
     EventRequestsService.mine()
-      .then((r) => setRequests(r.data?.data ?? []))
-      .catch(() => setRequests([]));
+      .then((r) => {
+        setRequests(r.data?.data ?? []);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
   }, []);
 
   useEffect(() => {
@@ -112,7 +117,9 @@ export default function EventRequests({ navigation }: { navigation: NativeStackN
           <GradientButton title="Ask for quotes" onPress={submit} disabled={!ready} loading={busy} />
 
           <Text style={s.h2}>Your requests</Text>
-          {requests === null ? (
+          {failed && !requests ? (
+            <LoadFailed what="your requests" onRetry={load} />
+          ) : requests === null ? (
             <ActivityIndicator color="#fff" />
           ) : requests.length === 0 ? (
             <Text style={ui.muted}>No requests yet.</Text>

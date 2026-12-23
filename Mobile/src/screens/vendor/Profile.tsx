@@ -8,6 +8,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { GradientButton } from '../../components/brand';
 import DeleteAccountButton from '../../components/contracts/DeleteAccountButton';
 import { DARK, FONTS } from '../../constants/colors';
+import { Glow } from '../../components/Glass';
 import { useAuth } from '../../context/AuthContext';
 import type { VendorProfileStackParams } from '../../navigation/types';
 import { useSlideUp } from '../../components/useSlideUp';
@@ -54,6 +55,7 @@ export default function VendorProfile() {
 
   return (
     <View style={s.root}>
+      <Glow />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: tabSpace, paddingHorizontal: 20 }}>
         <Text style={s.title}>Settings</Text>
         <View style={s.hero}>

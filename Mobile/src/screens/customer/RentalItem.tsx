@@ -7,7 +7,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card, GradientButton, ScreenHeader } from '../../components/brand';
 import PhotoViewer from '../../components/PhotoViewer';
 import MonthCalendar from '../../components/MonthCalendar';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { dayKey, RentalsService, type RentalItem as Item } from '../../services/rentals.service';
 import { apiError } from '../../services/contracts.service';
 import type { CustomerHomeStackParams } from '../../navigation/types';
@@ -244,7 +244,7 @@ const s = StyleSheet.create({
   vendor: { color: DARK.accent, fontSize: 15, fontFamily: FONTS.semibold },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   facts: { flexDirection: 'row', gap: 10 },
-  fact: { flex: 1, backgroundColor: DARK.card, borderRadius: 14, padding: 12, gap: 4 },
+  fact: { flex: 1, ...GLASS, borderRadius: 14, padding: 12, gap: 4 },
   factValue: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   factLabel: { color: DARK.muted, fontSize: 11, fontFamily: FONTS.medium },
   qtyCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },

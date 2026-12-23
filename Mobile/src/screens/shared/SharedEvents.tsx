@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import { ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventToolsService } from '../../services/eventTools.service';
 
 type Shared = { id: string; name: string; date?: string | null; venue?: string | null; status: string; event_planner: { id: string; name: string } };
@@ -58,8 +58,8 @@ export default function SharedEvents() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK.bg },
-  empty: { alignItems: 'center', gap: 8, padding: 28, backgroundColor: DARK.card, borderRadius: 18 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DARK.card, borderRadius: 16, padding: 14 },
+  empty: { alignItems: 'center', gap: 8, padding: 28, ...GLASS, borderRadius: 18 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12, ...GLASS, borderRadius: 16, padding: 14 },
   icon: { width: 46, height: 46, borderRadius: 14, backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   muted: { color: DARK.muted, fontSize: 13, lineHeight: 19, fontFamily: FONTS.regular },

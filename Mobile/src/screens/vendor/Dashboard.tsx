@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, Card } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
+import { GlassSheen, Glow } from '../../components/Glass';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { BookingService, type Booking } from '../../services/booking.service';
@@ -99,6 +100,7 @@ export default function VendorDashboard() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: tabSpace, paddingHorizontal: 20, gap: 24 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={DARK.accent} />}
     >
+      <Glow />
       <View style={s.header}>
         <View style={{ flex: 1 }}>
           <Text style={s.hello}>Hello {firstName || 'there'}!</Text>
@@ -113,7 +115,7 @@ export default function VendorDashboard() {
         <Pressable onPress={() => nav.navigate('BookingsTab')} accessibilityRole="button">
           <BrandGradient style={s.alert}>
             <Ionicons name="time-outline" size={22} color="#fff" />
-            <Text style={s.alertText}>{pendingCount} booking request{pendingCount === 1 ? '' : 's'} need your answer</Text>
+            <Text style={s.alertText}>{pendingCount} booking request{pendingCount === 1 ? '' : 's'} {pendingCount === 1 ? 'needs' : 'need'} your answer</Text>
             <Ionicons name="chevron-forward" size={20} color="#fff" />
           </BrandGradient>
         </Pressable>
@@ -124,6 +126,7 @@ export default function VendorDashboard() {
         <View style={s.grid}>
           {tiles.map((st) => (
             <BrandGradient key={st.label} style={s.stat}>
+              <GlassSheen radius={16} strong />
               <Text style={s.statLabel}>{st.label}</Text>
               <Text style={s.statValue} adjustsFontSizeToFit numberOfLines={1}>{st.value}</Text>
             </BrandGradient>
@@ -241,11 +244,11 @@ const s = StyleSheet.create({
   clientRank: { width: 18, color: DARK.muted, fontSize: 14, fontFamily: FONTS.medium },
   clientName: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
   clientAmount: { color: '#fff', fontSize: 15, fontFamily: FONTS.semibold },
-  action: { width: '47.5%', borderRadius: 16, backgroundColor: DARK.card, paddingVertical: 18, alignItems: 'center', gap: 8 },
+  action: { width: '47.5%', borderRadius: 16, ...GLASS, paddingVertical: 18, alignItems: 'center', gap: 8 },
   actionText: { color: '#fff', fontSize: 14, fontFamily: FONTS.medium },
   empty: { alignItems: 'center', paddingVertical: 36, gap: 12 },
   emptyText: { color: DARK.muted, fontSize: 16, fontFamily: FONTS.regular },
-  booking: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: DARK.card },
+  booking: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, ...GLASS },
   bookingTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   bookingMeta: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
   bookingAmount: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },

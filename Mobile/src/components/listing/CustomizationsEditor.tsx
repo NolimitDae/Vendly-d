@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Chip, ui } from '../brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import {
   MAX_GROUP_TITLE,
   MAX_OPTION_GROUPS,
@@ -160,7 +160,7 @@ function IconButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ion
 
 const s = StyleSheet.create({
   hint: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.medium },
-  group: { gap: 10, padding: 12, borderRadius: 16, backgroundColor: DARK.card },
+  group: { gap: 10, padding: 12, borderRadius: 16, ...GLASS },
   option: { gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: DARK.field },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Card, Chip, Field, GradientButton, ScreenHeader, ui } from '../../components/brand';
+import LoadFailed from '../../components/LoadFailed';
 import { DARK, FONTS } from '../../constants/colors';
 import { EventRequestsService, eventDay, usd, type VendorEventRequest } from '../../services/eventRequests.service';
 import { openInTab } from '../../navigation/crossTab';
@@ -15,6 +16,7 @@ export default function QuoteRequests({ navigation }: { navigation: NativeStackN
   const insets = useSafeAreaInsets();
   const [rows, setRows] = useState<VendorEventRequest[] | null>(null);
   const [hasListings, setHasListings] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -23,8 +25,9 @@ export default function QuoteRequests({ navigation }: { navigation: NativeStackN
       const r = await EventRequestsService.forVendor();
       setRows(r.data?.data ?? []);
       setHasListings(r.data?.has_listings !== false);
+      setFailed(false);
     } catch {
-      setRows([]);
+      setFailed(true);
     }
   }, []);
   useFocusEffect(
@@ -44,7 +47,9 @@ export default function QuoteRequests({ navigation }: { navigation: NativeStackN
         <ScreenHeader title="Quote requests" onBack={() => navigation.goBack()} />
         <View style={{ paddingHorizontal: 20, gap: 16 }}>
           <Text style={ui.muted}>Customers near you looking for what you offer. Seeing and answering requests is free: no lead fees, ever.</Text>
-          {rows === null ? (
+          {failed && !rows ? (
+            <LoadFailed what="the requests near you" onRetry={load} />
+          ) : rows === null ? (
             <ActivityIndicator color="#fff" />
           ) : !hasListings ? (
             <Card><Text style={ui.muted}>Publish a package to see requests for it.</Text></Card>

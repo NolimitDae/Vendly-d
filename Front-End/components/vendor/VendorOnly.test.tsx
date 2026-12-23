@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import VendorOnly, { homeFor } from "./VendorOnly";
 import { whoAmI } from "@/lib/currentUser";
 
@@ -21,6 +21,14 @@ describe("VendorOnly", () => {
     render(<VendorOnly><p>Earnings</p></VendorOnly>);
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/bookings"));
     expect(screen.queryByText("Earnings")).not.toBeInTheDocument();
+  });
+
+  it("offers a retry instead of the login page when the account couldn't be checked", async () => {
+    (whoAmI as jest.Mock).mockResolvedValueOnce({ id: null, type: null, failed: true }).mockResolvedValue({ id: "v1", type: "VENDOR" });
+    render(<VendorOnly><p>Earnings</p></VendorOnly>);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Earnings")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("sends planners, admins and logged-out visitors to their own place", () => {

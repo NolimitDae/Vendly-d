@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Navbar from './Navbar';
+import Navbar, { accountLinks } from './Navbar';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────────
 
@@ -191,6 +191,19 @@ describe('Navbar', () => {
       });
     });
 
+    it('closes on Escape and on a click elsewhere', async () => {
+      const user = userEvent.setup();
+      render(<Navbar />);
+      const bell = await screen.findByRole('button', { name: /notifications/i });
+      await user.click(bell);
+      await user.keyboard('{Escape}');
+      expect(screen.queryByText('You have a new booking request')).not.toBeInTheDocument();
+      await user.click(bell);
+      expect(screen.getByText('You have a new booking request')).toBeInTheDocument();
+      await user.click(document.body);
+      expect(screen.queryByText('You have a new booking request')).not.toBeInTheDocument();
+    });
+
     it('shows "Mark all as read" button when there are unread notifications', async () => {
       const user = userEvent.setup();
       render(<Navbar />);
@@ -258,5 +271,23 @@ describe('Navbar', () => {
         expect(screen.getByText(/no notifications/i)).toBeInTheDocument();
       });
     });
+  });
+});
+
+describe('accountLinks', () => {
+  const hrefs = (type: string) => accountLinks(type, { rentals: true, plans: true }).map((l) => l.href);
+
+  it('sends each kind of user only to bookings pages they can open', () => {
+    expect(hrefs('CLIENT')).toContain('/bookings');
+    expect(hrefs('CUSTOMER')).toContain('/bookings');
+    expect(hrefs('VENDOR')).toContain('/vendor/bookings');
+    expect(hrefs('VENDOR')).not.toContain('/bookings');
+    expect(hrefs('EVENT_PLANNER')).toContain('/bookings'); // planners book vendors too
+    expect(hrefs('EVENT_PLANNER')).not.toContain('/vendor/bookings');
+    expect(hrefs('ADMIN')).not.toContain('/bookings');
+  });
+
+  it('never lists the same page twice', () => {
+    for (const type of ['CLIENT', 'VENDOR', 'EVENT_PLANNER', 'ADMIN']) expect(new Set(hrefs(type)).size).toBe(hrefs(type).length);
   });
 });

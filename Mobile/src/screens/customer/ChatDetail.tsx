@@ -11,7 +11,8 @@ import SendQuoteSheet from '../../components/chat/SendQuoteSheet';
 import ReportSheet from '../../components/chat/ReportSheet';
 import PhotoGrid from '../../components/chat/PhotoGrid';
 import { createTypingEmitter, typingLabel, useTypingUsers } from '../../components/chat/presence';
-import { DARK, FONTS } from '../../constants/colors';
+import LoadFailed from '../../components/LoadFailed';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { ChatService, CONTACT_WARNING, MAX_PHOTOS, sharesContact, toMessage, type ConversationInfo, type Message, type PhotoFile, type Quote } from '../../services/chat.service';
 import { SocketService } from '../../services/socket.service';
 import { apiError } from '../../services/contracts.service';
@@ -27,6 +28,7 @@ export default function ChatDetail() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [info, setInfo] = useState<ConversationInfo | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [quoting, setQuoting] = useState(false);
@@ -43,9 +45,11 @@ export default function ChatDetail() {
       if (res.data?.success) {
         setMessages(res.data.data);
         setInfo(res.data.conversation);
+        setFailed(false);
       }
     } catch {
       // keep what we have
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -143,16 +147,26 @@ export default function ChatDetail() {
     const join = async () => {
       if (!away.current) await SocketService.joinRoom(conversationId);
     };
+    // after a dropped connection: join again and catch up on what was said meanwhile
+    let dropped = false;
+    const onDrop = () => { dropped = true; };
+    const onConnect = () => {
+      join();
+      if (dropped && !away.current) fetchMessages().then(markRead);
+      dropped = false;
+    };
     (async () => {
       await join();
-      await SocketService.on('connect', join);
+      await SocketService.on('connect', onConnect);
+      await SocketService.on('disconnect', onDrop);
       await SocketService.onMessage(onMessage);
       await SocketService.on('conversationRead', onRead);
       await SocketService.on('pinned', onPinned);
       await SocketService.on('quoteUpdated', onQuote);
     })();
     return () => {
-      SocketService.off('connect', join);
+      SocketService.off('connect', onConnect);
+      SocketService.off('disconnect', onDrop);
       SocketService.offMessage(onMessage);
       SocketService.off('conversationRead', onRead);
       SocketService.off('pinned', onPinned);
@@ -337,7 +351,7 @@ export default function ChatDetail() {
   // 1:1 only: while either person has blocked the other nobody can send
   const blockedByMe = !isGroup && !!info?.blocked_by_me;
   const blocked = blockedByMe || (!isGroup && !!info?.blocked_me);
-  const title = isGroup ? info?.title ?? 'Event chat' : participantName;
+  const title = isGroup ? info?.title ?? 'Event chat' : opponent?.name ?? participantName;
   const memberLine = isGroup ? info?.participants.map((p) => (p.id === user?.id ? 'You' : p.name.split(' ')[0])).join(', ') : null;
   const isVendor = user?.type === 'VENDOR';
   // customers: a few messages until the vendor replies (the server enforces it too)
@@ -391,7 +405,11 @@ export default function ChatDetail() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 18 }}
           ListEmptyComponent={
             <View style={s.empty}>
-              <Text style={s.emptyText}>{isGroup ? 'Everyone working on this event can talk here.' : `Say hello to ${participantName.split(' ')[0]}.`} Keep booking details in Vendly so they're covered by your contract.</Text>
+              {failed ? (
+                <LoadFailed what="this chat" onRetry={fetchMessages} />
+              ) : (
+                <Text style={s.emptyText}>{isGroup ? 'Everyone working on this event can talk here.' : `Say hello to ${title.split(' ')[0]}.`} Keep booking details in Vendly so they're covered by your contract.</Text>
+              )}
             </View>
           }
           renderItem={({ item }) => {
@@ -574,7 +592,7 @@ const s = StyleSheet.create({
   blocked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: 20, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 28, backgroundColor: DARK.field },
   blockedText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.medium, textAlign: 'center', flexShrink: 1 },
   blockedLink: { color: DARK.accent, fontFamily: FONTS.semibold },
-  limitNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, backgroundColor: DARK.card },
+  limitNote: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, ...GLASS },
   limitText: { flex: 1, color: DARK.muted, fontSize: 13, lineHeight: 18, fontFamily: FONTS.medium },
   limitHint: { color: DARK.muted, fontSize: 12, fontFamily: FONTS.regular, marginHorizontal: 28, marginBottom: 6 },
   previewBar: { marginHorizontal: 20, marginBottom: 8 },

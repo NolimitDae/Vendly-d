@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import { BrandGradient, Card, Field, GradientButton } from '../brand';
 import Sheet from '../Sheet';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { EventsService } from '../../services/events.service';
 import { apiError } from '../../services/contracts.service';
 import {
@@ -359,6 +359,6 @@ const s = StyleSheet.create({
   action: { minHeight: 44, minWidth: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, borderRadius: 22 },
   actionOutline: { borderWidth: 1, borderColor: DARK.border, backgroundColor: 'transparent' },
   actionText: { color: '#fff', fontSize: 14, fontFamily: FONTS.semibold },
-  empty: { alignItems: 'center', paddingVertical: 32, gap: 10, backgroundColor: DARK.card, borderRadius: 16 },
+  empty: { alignItems: 'center', paddingVertical: 32, gap: 10, ...GLASS, borderRadius: 16 },
   emptyText: { color: DARK.muted, fontSize: 14, fontFamily: FONTS.medium },
 });

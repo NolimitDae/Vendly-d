@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, Card, GradientButton, ScreenHeader, ui } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { api } from '../../services/api';
 import { apiMessage } from '../auth/SignIn';
 import StripePayoutSetup, { canSetUpPayoutsInApp, canShowPayoutDetailsInApp, StripePayoutDetails } from '../../components/StripePayoutSetup';
@@ -113,7 +113,8 @@ export default function Payouts() {
           <View style={{ paddingHorizontal: 20, gap: 20 }}>
             <BrandGradient style={s.balance}>
               <Text style={s.balanceLabel}>Available balance</Text>
-              <Text style={s.balanceValue}>{money(balance)}</Text>
+              <Text style={s.balanceValue}>{balance == null ? '—' : money(balance)}</Text>
+              {balance == null && <Text style={s.balanceHint}>Couldn’t load your balance. Pull down to try again.</Text>}
               <Text style={s.balanceHint}>Booking payouts go straight to your Stripe account; this balance holds anything left to withdraw</Text>
             </BrandGradient>
 
@@ -206,7 +207,7 @@ const s = StyleSheet.create({
   txnTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.medium },
   txnAmount: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   txnStatus: { fontSize: 13, fontFamily: FONTS.medium },
-  txLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: DARK.card },
+  txLink: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, ...GLASS },
   txTitle: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },
   txSub: { color: DARK.muted, fontSize: 13, fontFamily: FONTS.regular },
 });

@@ -3,8 +3,9 @@ import { Animated, LayoutChangeEvent, Pressable, StyleSheet, Text, View, type Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { DARK, FONTS } from '../constants/colors';
+import { DARK, FONTS, GLASS_EDGE } from '../constants/colors';
 import { SlidingPill, useSlidingHighlight } from './SlidingTabs';
+import { GlassSheen } from './Glass';
 import { haptic } from '../utils/haptics';
 
 /** How far the bar sits above the bottom of the screen. */
@@ -40,6 +41,7 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
   return (
     <View pointerEvents="box-none" style={[s.band, { bottom: bottomGap(insets.bottom), left: 16 + insets.left, right: 16 + insets.right }]}>
       <View style={s.bar}>
+        <GlassSheen radius={29} />
         <View style={s.row} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
           <SlidingPill pill={hl.pill} height={TAB_HEIGHT} span={slot} />
           {state.routes.map((route, i) => {
@@ -95,9 +97,8 @@ const s = StyleSheet.create({
   bar: {
     padding: BAR_PADDING,
     borderRadius: 30,
-    backgroundColor: 'rgba(36,16,42,0.94)',
-    borderWidth: 1,
-    borderColor: 'rgba(217,166,221,0.14)',
+    backgroundColor: 'rgba(40,18,47,0.95)',
+    ...GLASS_EDGE,
     shadowColor: '#000',
     shadowOpacity: 0.35,
     shadowRadius: 18,

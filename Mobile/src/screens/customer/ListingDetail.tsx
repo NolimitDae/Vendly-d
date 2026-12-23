@@ -6,7 +6,7 @@ import PhotoViewer from '../../components/PhotoViewer';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BrandGradient, Card, ChatBubble, GradientButton, ScreenHeader } from '../../components/brand';
-import { DARK, FONTS } from '../../constants/colors';
+import { DARK, FONTS, GLASS } from '../../constants/colors';
 import { useSaved } from '../../hooks/useSaved';
 import { openChatWith } from '../../navigation/openChat';
 import { MarketplaceService, vendorName, type Listing } from '../../services/marketplace.service';
@@ -356,7 +356,7 @@ const s = StyleSheet.create({
   addOnPrice: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.semibold, textAlign: 'right' },
   rowLabel: { color: '#fff', fontSize: 14, lineHeight: 22, fontFamily: FONTS.medium },
   rowValue: { color: '#fff', fontSize: 14, lineHeight: 22, fontFamily: FONTS.semibold, flexShrink: 1 },
-  vendorRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: DARK.card },
+  vendorRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, ...GLASS },
   avatar: { width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: DARK.field, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: '#fff', fontSize: 18, fontFamily: FONTS.semibold },
   vendorName: { color: '#fff', fontSize: 16, fontFamily: FONTS.semibold },

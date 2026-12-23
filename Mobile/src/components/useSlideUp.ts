@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Dimensions, Easing } from 'react-native';
-import { useReduceMotion } from './brand';
+import { Animated, Dimensions } from 'react-native';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 
 const FROM = Dimensions.get('window').height * 0.5;
-const EASE = Easing.bezier(0.2, 0.9, 0.3, 1);
 
 /**
  * Bottom sheets open with the Modal on "fade" (so the dim backdrop fades in place instead of sliding up
@@ -22,7 +21,7 @@ export function useSlideUp(visible: boolean) {
       y.setValue(0);
       return;
     }
-    const anim = Animated.timing(y, { toValue: 0, duration: 320, easing: EASE, useNativeDriver: true });
+    const anim = Animated.spring(y, { toValue: 0, stiffness: 210, damping: 27, mass: 1, overshootClamping: true, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
   }, [visible, reduceMotion, y]);

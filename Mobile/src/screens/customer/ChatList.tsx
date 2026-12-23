@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { format, isToday, parseISO } from 'date-fns';
 import { DARK, FONTS } from '../../constants/colors';
+import { Glow } from '../../components/Glass';
 import { ChatService, type Conversation, type InboxCounts, type InboxTab } from '../../services/chat.service';
 import { SocketService } from '../../services/socket.service';
 import { apiError } from '../../services/contracts.service';
@@ -137,6 +138,7 @@ export default function ChatList() {
 
   return (
     <View style={s.root}>
+      <Glow />
       <FlatList showsVerticalScrollIndicator={false}
         data={items}
         keyExtractor={(c) => c.id}
