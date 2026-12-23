@@ -478,6 +478,7 @@ export class UserRepository {
       this.prisma.ucode.deleteMany({ where: { user_id } }),
       this.prisma.userPaymentMethod.deleteMany({ where: { user_id } }),
       this.prisma.savedListing.deleteMany({ where: { user_id } }),
+      this.prisma.eventRequest.updateMany({ where: { customer_id: user_id, status: 'OPEN' }, data: { status: 'CLOSED' } }),
     ]);
   }
 

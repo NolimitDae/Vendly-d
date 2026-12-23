@@ -12,6 +12,8 @@ const DAY = 24 * 3600 * 1000;
 export const MAX_OPEN_PER_CUSTOMER = 5;
 /** Quotes one request takes before it stops showing to vendors. */
 export const MAX_RESPONSES = 10;
+/** Requests from suspended or deleted customers aren't shown: they can't sign in to answer a quote. */
+const ACTIVE_CUSTOMER = { deleted_at: null, OR: [{ status: null }, { status: { not: 0 } }] };
 /** Vendors told about one new request. */
 const MAX_PUSHES = 100;
 
@@ -167,7 +169,7 @@ export class EventRequestsService {
     if (!categories.length) return { success: true, data: [], has_listings: false };
 
     const rows = await this.prisma.eventRequest.findMany({
-      where: { status: 'OPEN', category_id: { in: categories }, event_date: { gte: new Date(now.getTime() - DAY) }, customer_id: { not: vendorId } },
+      where: { status: 'OPEN', category_id: { in: categories }, event_date: { gte: new Date(now.getTime() - DAY) }, customer_id: { not: vendorId }, customer: ACTIVE_CUSTOMER },
       orderBy: { created_at: 'desc' },
       take: 200,
       include: {
@@ -201,10 +203,10 @@ export class EventRequestsService {
   async respond(vendorId: string, id: string, dto: RespondToRequest) {
     const request = await this.prisma.eventRequest.findUnique({
       where: { id },
-      include: { category: { select: { name: true } }, responses: { select: { vendor_id: true } } },
+      include: { category: { select: { name: true } }, customer: { select: { status: true, deleted_at: true } }, responses: { select: { vendor_id: true } } },
     });
     if (!request) throw new NotFoundException('Request not found');
-    if (request.status !== 'OPEN') throw new BadRequestException('This request is closed.');
+    if (request.status !== 'OPEN' || request.customer.status === 0 || request.customer.deleted_at) throw new BadRequestException('This request is closed.');
     if (request.customer_id === vendorId) throw new ForbiddenException('This is your own request.');
     if (request.responses.some((x) => x.vendor_id === vendorId)) throw new BadRequestException('You already sent a quote for this request.');
     if (request.responses.length >= MAX_RESPONSES) throw new BadRequestException('This request already has enough quotes.');

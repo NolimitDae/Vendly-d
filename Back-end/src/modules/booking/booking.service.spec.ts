@@ -74,7 +74,7 @@ const mockPayments = {
   onBookingCompleted: jest.fn().mockResolvedValue(undefined),
   onProofUploaded: jest.fn().mockResolvedValue(undefined),
   onPaidAfterCompletion: jest.fn().mockResolvedValue(null),
-  payOutCancellation: jest.fn().mockResolvedValue('balance'),
+  settleCancellation: jest.fn().mockResolvedValue('balance'),
   refundBooking: jest.fn().mockResolvedValue(0),
   voidOpenCharges: jest.fn().mockResolvedValue(undefined),
   cardLabel: jest.fn().mockResolvedValue(null),
@@ -345,22 +345,7 @@ describe('BookingService', () => {
 
       expect(StripePayment.refundPaymentIntent).toHaveBeenCalledWith('pi_paid', 'cancel-booking-1', 225);
       expect(result.data.refund).toMatchObject({ refundTotal: 225, refundFee: 0, vendorKeeps: 225, percent: 50 });
-      expect(mockPayments.payOutCancellation).toHaveBeenCalledWith('booking-1', 225);
-    });
-
-    it('takes Vendly’s cancellation commission (Admin > Settings) off what the vendor keeps', async () => {
-      const feeConfig = require('src/modules/platform/fee-config');
-      feeConfig.__setFeeCache({ ...feeConfig.currentFees(), cancellationCommission: 10 });
-      mockPrisma.booking.findFirst.mockResolvedValue(paidBooking());
-      mockPrisma.booking.updateMany.mockResolvedValue({ count: 1 });
-
-      const result = await service.cancel('booking-1', 'customer-1', {});
-
-      // keeps $225 under the policy; 10% ($22.50) to Vendly, $202.50 paid out
-      expect(result.data.refund).toMatchObject({ vendorKeeps: 225 });
-      expect(mockPayments.payOutCancellation).toHaveBeenCalledWith('booking-1', 202.5);
-      expect(mockPrisma.paymentTransaction.create).toHaveBeenCalledWith({ data: expect.objectContaining({ user_id: 'vendor-1', type: 'vendly_commission', amount: 22.5, order_id: 'booking-1' }) });
-      expect(mockPrisma.booking.update).toHaveBeenCalledWith({ where: { id: 'booking-1' }, data: { commission_amount: 22.5, released_gross: 225 } });
+      expect(mockPayments.settleCancellation).toHaveBeenCalledWith('booking-1', 225);
     });
 
     it('uses the policy from the signed contract', async () => {
@@ -391,7 +376,7 @@ describe('BookingService', () => {
 
         expect(result.data.refund).toMatchObject({ refundTotal: 0, vendorKeeps: 250 });
         expect(mockPayments.voidOpenCharges).toHaveBeenCalledWith('booking-1');
-        expect(mockPayments.payOutCancellation).toHaveBeenCalledWith('booking-1', 250);
+        expect(mockPayments.settleCancellation).toHaveBeenCalledWith('booking-1', 250);
       });
 
       it('customer cancels at 50%: owed $500 but only $250 was paid, so the vendor keeps $250 and nothing is refunded', async () => {
@@ -925,8 +910,8 @@ describe('BookingService', () => {
       const result = await service.cancel('booking-1', userId, {});
       const legacyRefund = (StripePayment.refundPaymentIntent as jest.Mock).mock.calls[0]?.[2] ?? 0;
       const engineRefund = mockPayments.refundBooking.mock.calls[0]?.[1] ?? 0;
-      // what the vendor keeps is paid out to their Stripe account (PaymentsService.payOutCancellation)
-      const credited = mockPayments.payOutCancellation.mock.calls[0]?.[1] ?? mockPrisma.user.update.mock.calls[0]?.[0]?.data?.balance?.increment ?? 0;
+      // what the vendor keeps is paid out to their Stripe account (PaymentsService.settleCancellation)
+      const credited = mockPayments.settleCancellation.mock.calls[0]?.[1] ?? mockPrisma.user.update.mock.calls[0]?.[0]?.data?.balance?.increment ?? 0;
       return { preview, result: result.data as any, refunded: legacyRefund || engineRefund, credited };
     };
 
@@ -1156,7 +1141,7 @@ describe('BookingService', () => {
       expect(result.data.refund).toMatchObject({ refundTotal: 0, vendorKeeps: 250 });
       expect(result.data.refund_summary).toMatchObject({ deposit_kept: 250, fee_kept: 50, unpaid_cancelled: 750 });
       expect(result.data.refund_summary.message).toContain('Your deposit of $250.00 is non-refundable.');
-      expect(mockPayments.payOutCancellation).toHaveBeenCalledWith('booking-1', 250);
+      expect(mockPayments.settleCancellation).toHaveBeenCalledWith('booking-1', 250);
       expect(mockPayments.refundBooking).not.toHaveBeenCalled();
     });
 

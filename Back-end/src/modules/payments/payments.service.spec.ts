@@ -40,7 +40,7 @@ const prisma = {
   booking: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), update: jest.fn(), updateMany: jest.fn(), count: jest.fn(), findMany: jest.fn() },
   bookingInstallment: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn(), findFirst: jest.fn(), findMany: jest.fn(), create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
   bookingProof: { findFirst: jest.fn() },
-  paymentTransaction: { create: jest.fn(), findMany: jest.fn(), count: jest.fn().mockResolvedValue(0), aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
+  paymentTransaction: { create: jest.fn(), update: jest.fn(), findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn(), count: jest.fn().mockResolvedValue(0), aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }) },
   vendorListing: { findUnique: jest.fn() },
   rentalReservation: { count: jest.fn().mockResolvedValue(0) },
   bookingExtra: { updateMany: jest.fn().mockResolvedValue({ count: 0 }), findFirst: jest.fn().mockResolvedValue(null), create: jest.fn() },
@@ -184,6 +184,21 @@ describe('PaymentsService', () => {
       await service.chargeInstallment('i1');
       expect(StripePayment.chargeSavedCard).not.toHaveBeenCalled();
     });
+  });
+
+  it('never marks a payment failed that Stripe took while our call timed out', async () => {
+    const gone = Object.assign(new Error('No record'), { code: 'P2025' });
+    const loaded = installment();
+    prisma.bookingInstallment.update.mockRejectedValueOnce(gone);
+    const res = await (service as any).recordFailure('i1', 1, 'Timed out', bookingRef, loaded);
+    expect(res).toBeNull();
+    expect(prisma.bookingInstallment.update.mock.calls[0][0].where).toEqual({ id: 'i1', status: { notIn: ['PAID', 'REFUNDED', 'CANCELLED'] } });
+    // nobody is told, and no deadline to pay starts
+    expect(mail.sendBookingNotification).not.toHaveBeenCalled();
+    prisma.bookingInstallment.update.mockRejectedValueOnce(gone);
+    await (service as any).recordMissedDeposit('i1', 1, 'Timed out', { ...bookingRef, payment_due_by: null }, loaded, 'deposit', undefined, false);
+    expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+    expect(mail.sendBookingNotification).not.toHaveBeenCalled();
   });
 
   describe('deposit plans: 12 hours to pay a missed deposit or balance', () => {
@@ -1005,7 +1020,7 @@ describe('PaymentsService', () => {
       prisma.booking.findUnique.mockResolvedValue({ vendor_id: 'v1', currency: 'usd', payment_transaction_id: 'pi_co', early_released_amount: 0, vendor: { stripe_connect_id: 'acct_1', balance: -20 }, installments: [] });
       (StripePayment.chargeOf as jest.Mock).mockResolvedValue('ch_co');
       (StripePayment.transferForBooking as jest.Mock).mockResolvedValue({ id: 'tr_keep' });
-      expect(await service.payOutCancellation('b1', 100)).toBe('tr_keep');
+      expect(await (service as any).payOutCancellation('b1', 100)).toBe('tr_keep');
       // the 20 owed is settled first, the other 80 is sent from the customer's charge
       expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'v1' }, data: { balance: { increment: 20 } } });
       expect(StripePayment.transferForBooking).toHaveBeenCalledWith(expect.objectContaining({ amount: 80, sourceTransaction: 'ch_co', idempotencyKey: 'cancel-keep-b1-ch_co' }));
@@ -1014,10 +1029,78 @@ describe('PaymentsService', () => {
 
     it('waits in the Vendly balance when the vendor has no payout account', async () => {
       prisma.booking.findUnique.mockResolvedValue({ vendor_id: 'v1', currency: 'usd', payment_transaction_id: null, early_released_amount: 0, vendor: { stripe_connect_id: null, balance: 0 }, installments: [] });
-      expect(await service.payOutCancellation('b1', 50)).toBe('balance');
+      expect(await (service as any).payOutCancellation('b1', 50)).toBe('balance');
       expect(StripePayment.transferForBooking).not.toHaveBeenCalled();
       expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'v1' }, data: { balance: { increment: 50 } } });
       expect(prisma.paymentTransaction.create).toHaveBeenCalledWith({ data: expect.objectContaining({ type: 'booking_cancellation_earning', amount: 50 }) });
+    });
+  });
+
+  describe('settling a cancelled booking', () => {
+    const cancelled = (over: Record<string, unknown> = {}) => ({ vendor_id: 'v1', currency: 'usd', payment_transaction_id: null, early_released_amount: 0, payout_credited_at: null, vendor: { stripe_connect_id: null, balance: 0 }, installments: [], ...over });
+    const txs = () => prisma.paymentTransaction.create.mock.calls.map((c: any) => [c[0].data.type, c[0].data.amount]);
+    beforeEach(() => {
+      (prisma as any).chargeback = { count: jest.fn().mockResolvedValue(0), findUnique: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 1 }), update: jest.fn() };
+      prisma.$transaction.mockImplementation((f: any) => f(prisma));
+      prisma.booking.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('takes the commission (Admin > Settings) off what the vendor keeps and pays out the rest, once', async () => {
+      prisma.booking.findUnique.mockResolvedValue(cancelled());
+      expect(await service.settleCancellation('b1', 225)).toBe('balance');
+      expect(prisma.booking.updateMany).toHaveBeenCalledWith({ where: { id: 'b1', payout_credited_at: null }, data: { payout_credited_at: expect.any(Date), commission_amount: 22.5, released_gross: 225 } });
+      expect(txs()).toEqual([['vendly_commission', 22.5], ['booking_cancellation_earning', 202.5]]);
+
+      prisma.paymentTransaction.create.mockClear();
+      prisma.booking.updateMany.mockResolvedValue({ count: 0 });
+      expect(await service.settleCancellation('b1', 225)).toBeNull();
+      expect(txs()).toEqual([]);
+    });
+
+    it('a deposit paid out early that the vendor no longer keeps is owed back', async () => {
+      prisma.booking.findUnique.mockResolvedValue(cancelled({ early_released_amount: 90 }));
+      await service.settleCancellation('b1', 0);
+      expect(txs()).toEqual([['payout_recovery', -90]]);
+      expect(prisma.user.update).toHaveBeenCalledWith({ where: { id: 'v1' }, data: { balance: { increment: -90 } } });
+    });
+
+    it("waits while the customer's bank reviews a payment", async () => {
+      (prisma as any).chargeback.count.mockResolvedValue(1);
+      prisma.booking.findUnique.mockResolvedValue(cancelled());
+      expect(await service.settleCancellation('b1', 225)).toBe('held');
+      expect(txs()).toEqual([['cancellation_share_held', 225]]);
+      expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+    });
+
+    const closed = (status: string) => ({ id: 'du_1', amount: 24750, currency: 'usd', status, payment_intent: 'pi_dep' });
+    it.each([
+      // won: the whole share; lost: the bank took the whole deposit, so nothing is paid out
+      ['won', 0, [['vendly_commission', 22.5], ['booking_cancellation_earning', 202.5]]],
+      ['won', 125, [['vendly_commission', 10], ['booking_cancellation_earning', 90]]],
+      ['lost', 247.5, [['chargeback_lost', -247.5]]],
+    ])('pays the waiting share when the dispute closes (%s, %s taken back)', async (status, taken, expected) => {
+      const row = installment({ status: InstallmentStatus.PAID, kind: 'charge' });
+      (prisma as any).chargeback.findUnique.mockResolvedValue({ id: 'du_1', booking_id: 'b1', installment_id: 'i1', closed_at: null });
+      prisma.bookingInstallment.findUnique.mockResolvedValue(row);
+      prisma.bookingInstallment.findMany.mockResolvedValue([{ ...row, refunded_amount: taken }]);
+      prisma.booking.findUnique.mockResolvedValue(cancelled({ id: 'b1', status: BookingStatus.CANCELLED, released_gross: null, commission_amount: null, listing: { title: 'Bridal Glam' }, rental_reservations: [], installments: [row], vendor: { stripe_connect_id: null, balance: 0, email: null, name: 'Vee' } }));
+      prisma.paymentTransaction.findFirst.mockResolvedValueOnce({ id: 'tx_held', amount: 225 });
+      await service.chargebackClosed(closed(status) as any);
+      expect(txs()).toEqual(expected);
+      expect(prisma.paymentTransaction.update).toHaveBeenCalledWith({ where: { id: 'tx_held' }, data: { status: 'succeeded' } });
+    });
+
+    it('a dispute lost after the share was paid takes back only what the vendor got from it', async () => {
+      // paid $247.50 ($225 to the vendor); $125 was refunded, so they kept $100 ($90 after commission)
+      const row = installment({ status: InstallmentStatus.PAID, kind: 'charge', refunded_amount: 125 });
+      (prisma as any).chargeback.findUnique.mockResolvedValue({ id: 'du_1', booking_id: 'b1', installment_id: 'i1', closed_at: null });
+      prisma.bookingInstallment.findUnique.mockResolvedValue(row);
+      prisma.paymentTransaction.findMany.mockResolvedValue([]);
+      prisma.booking.findUnique.mockResolvedValue(cancelled({ id: 'b1', status: BookingStatus.CANCELLED, payout_credited_at: new Date(), released_gross: 100, commission_amount: 10, listing: { title: 'Bridal Glam' }, rental_reservations: [], installments: [row], vendor: { email: null, name: 'Vee' } }));
+      const res = await service.chargebackClosed(closed('lost') as any);
+      expect(res?.recovered).toBe(90);
+      expect(prisma.booking.update).toHaveBeenCalledWith({ where: { id: 'b1' }, data: { released_gross: 0, commission_amount: 0 } });
+      expect(txs()).toEqual(expect.arrayContaining([['payout_recovery', -90], ['vendly_commission', -10]]));
     });
   });
 

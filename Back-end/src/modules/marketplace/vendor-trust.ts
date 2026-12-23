@@ -47,7 +47,7 @@ export async function replyStats(prisma: PrismaService, vendorId: string, now = 
       GROUP BY m."conversationId"
     ), replies AS (
       SELECT f.id, EXTRACT(EPOCH FROM (MIN(m."createdAt") - f.asked_at)) / 60 AS mins FROM firsts f
-      JOIN "Message" m ON m."conversationId" = f.id AND m."senderId" = ${vendorId} AND m."createdAt" > f.asked_at
+      JOIN "Message" m ON m."conversationId" = f.id AND m."senderId" = ${vendorId} AND m.kind <> 'system' AND m."createdAt" > f.asked_at
       GROUP BY f.id, f.asked_at
     )
     SELECT (SELECT COUNT(*) FROM firsts)::int AS asked, (SELECT COUNT(*) FROM replies)::int AS answered,

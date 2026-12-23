@@ -439,38 +439,6 @@ export class ConversationService {
     };
   }
 
-  // delete conversation
-  async remove(id: string, userId: string) {
-    const conversation = await this.prisma.conversation.findFirst({
-      where: {
-        id: id,
-        participants: {
-          some: {
-            userId: userId,
-          },
-        },
-      },
-    });
-
-    if (!conversation) {
-      throw new NotFoundException(
-        'Conversation not found or you are not a participant.',
-      );
-    }
-
-    await this.prisma.conversation.delete({
-      where: {
-        id: id,
-      },
-    });
-
-    return {
-      message: 'Conversation deleted successfully',
-      success: true,
-    };
-  }
-
-
   // People this user can start a chat with: only the other party of their own bookings.
   // (Previously returned every user's name and email to any logged-in user.)
   async findAllUserInfo(userId: string) {

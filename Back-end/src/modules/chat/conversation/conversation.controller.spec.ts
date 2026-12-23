@@ -9,7 +9,6 @@ const mockConversationService = {
   create: jest.fn(),
   findAll: jest.fn(),
   findOne: jest.fn(),
-  remove: jest.fn(),
   findAllUserInfo: jest.fn(),
   archive: jest.fn(),
   unarchive: jest.fn(),
@@ -131,31 +130,6 @@ describe('ConversationController', () => {
       await expect(
         controller.asyncfindOne('bad-id', mockReq('user-1')),
       ).rejects.toThrow(NotFoundException);
-    });
-  });
-
-  describe('remove', () => {
-    it('should delete a conversation and return success message', async () => {
-      const expected = {
-        success: true,
-        message: 'Conversation deleted successfully',
-      };
-      mockConversationService.remove.mockResolvedValue(expected);
-
-      const result = await controller.remove('conv-1', mockReq('user-1'));
-
-      expect(result).toEqual(expected);
-      expect(mockConversationService.remove).toHaveBeenCalledWith('conv-1', 'user-1');
-    });
-
-    it('should propagate NotFoundException when conversation does not belong to user', async () => {
-      mockConversationService.remove.mockRejectedValue(
-        new NotFoundException('Conversation not found or you are not a participant.'),
-      );
-
-      await expect(controller.remove('bad-id', mockReq('user-1'))).rejects.toThrow(
-        NotFoundException,
-      );
     });
   });
 

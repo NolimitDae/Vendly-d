@@ -249,7 +249,6 @@ export class MessageService {
       formattedReceiver = {
         id: receiverParticipant.user.id,
         name: receiverParticipant.user.name,
-        email: receiverParticipant.user.email,
         avatar_url: receiverParticipant.user.avatar
           ? TanvirStorage.url(
             `${appConfig().storageUrl.avatar}/${receiverParticipant.user.avatar}`,

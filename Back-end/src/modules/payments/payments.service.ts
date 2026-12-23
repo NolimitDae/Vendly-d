@@ -11,7 +11,7 @@ import { MailService } from 'src/mail/mail.service';
 import { PushService } from 'src/modules/push/push.service';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { currentFees } from 'src/modules/platform/platform-settings.service';
-import { isLargeBooking } from 'src/modules/platform/fee-config';
+import { cancellationCommission, isLargeBooking } from 'src/modules/platform/fee-config';
 import { AUTO_RELEASE_DAYS, buildSchedule, depositTermsOf, DepositTerms, MAX_ATTEMPTS, planLabel, PROOF_RELEASE_HOURS, RETRY_INTERVAL_MS, securityHoldAt } from './payment-schedule';
 import { track } from 'src/common/analytics';
 import { vendorEarnings } from './vendor-earnings';
@@ -48,6 +48,13 @@ export const vendorPortion = (i: { amount: unknown; fee_amount: unknown; refunde
 
 const isPaid = (i: { status: InstallmentStatus }) => i.status === InstallmentStatus.PAID || i.status === InstallmentStatus.REFUNDED;
 
+/** What is left for the vendor of everything paid on a booking (a rental's security deposit is never theirs). */
+const vendorPaidLeft = (rows: { status: InstallmentStatus; kind?: string; amount: unknown; fee_amount: unknown; refunded_amount: unknown }[]) =>
+  round2(rows.filter((i) => isPaid(i) && i.kind !== SECURITY_DEPOSIT).reduce((sum, i) => sum + vendorPortion(i), 0));
+
+/** payment_transactions type: a vendor's share of a cancelled booking, waiting for the customer's bank to decide. */
+const HELD_SHARE = 'cancellation_share_held';
+
 /** Why money on a booking can't move while the customer's bank reviews one of its payments. */
 export const CHARGEBACK_HOLD = "The customer's bank is reviewing a payment on this booking, so its money can't move until the bank decides.";
 
@@ -60,6 +67,10 @@ export interface RefundPart {
   /** the vendor had already been paid this installment's share */
   paid_out: boolean;
 }
+
+/** A cancelled booking whose vendor was already paid the share they keep (released_gross, before commission). */
+const paidCancellationShare = (b: { status: BookingStatus; payout_credited_at: Date | null; released_gross: unknown }) =>
+  b.status === BookingStatus.CANCELLED && !!b.payout_credited_at && Number(b.released_gross ?? 0) > 0;
 
 /** Stripe statuses a saved-card charge can land in that still need the customer. */
 const NEEDS_CUSTOMER = new Set(['requires_action', 'requires_payment_method', 'requires_confirmation']);
@@ -598,7 +609,7 @@ export class PaymentsService {
       if (!inst || inst.status !== InstallmentStatus.PAID || inst.payment_intent_id !== paymentIntentId) return null;
       const booking = await this.prisma.booking.findUnique({
         where: { id: inst.booking_id },
-        select: { id: true, vendor_id: true, customer_id: true, status: true, currency: true, early_released_amount: true, released_gross: true, commission_amount: true, installments: { select: { id: true, status: true } } },
+        select: { id: true, vendor_id: true, customer_id: true, status: true, currency: true, payout_credited_at: true, early_released_amount: true, released_gross: true, commission_amount: true, installments: true },
       });
       if (!booking) return null;
       // part of it had been refunded: only what the customer kept is owed again (the refund came out
@@ -622,14 +633,10 @@ export class PaymentsService {
       // what the vendor already received for it comes back from their balance (less Vendly's commission on it)
       let recovered = 0;
       const part = vendorPortion(inst);
-      if (inst.paid_out_at && part > 0) {
-        const rate = Number(booking.released_gross ?? 0) > 0 ? Number(booking.commission_amount ?? 0) / Number(booking.released_gross) : currentFees().commission / 100;
-        recovered = round2(part * (1 - rate));
-        const commissionBack = round2(part - recovered);
-        if (recovered > 0) await this.takeBackPaidOut(booking.vendor_id, booking.id, recovered, currency, `returned-${inst.id}`);
-        if (commissionBack > 0) {
-          await this.prisma.paymentTransaction.create({ data: { user_id: booking.vendor_id, type: 'vendly_commission', provider: 'stripe', reference_number: booking.id, status: 'succeeded', amount: -commissionBack, currency } });
-        }
+      if (paidCancellationShare(booking)) {
+        recovered = await this.takeBackCancellationShare(booking, booking.installments.filter((i) => i.id !== inst.id), currency, `returned-${inst.id}`);
+      } else if (inst.paid_out_at && part > 0) {
+        recovered = await this.takeBackShare(booking, part, currency, `returned-${inst.id}`);
       } else if (inst.kind === 'charge' && inst.sequence === 1 && Number(booking.early_released_amount ?? 0) > 0) {
         // the deposit was paid out early: owed back now; the final payout no longer takes it off
         recovered = Number(booking.early_released_amount);
@@ -710,7 +717,12 @@ export class PaymentsService {
       await this.chargebackOpened({ ...d, status: 'needs_response' });
       row = await this.prisma.chargeback.findUnique({ where: { id: d.id } });
     }
-    if (!row || row.closed_at) return null;
+    if (!row) return null;
+    if (row.closed_at) {
+      // sent again: finish paying a cancelled booking's share if that stopped half-way
+      if (row.booking_id) await this.releaseHeldCancellation(row.booking_id);
+      return null;
+    }
     const lost = d.status === 'lost';
     const lostAmount = round2(d.amount / 100);
     let recovered = 0;
@@ -735,6 +747,7 @@ export class PaymentsService {
       });
       if (!done) return null;
     }
+    if (row.booking_id && !manual) await this.releaseHeldCancellation(row.booking_id);
 
     const b = row.booking_id ? await this.chargebackBooking(row.booking_id) : null;
     const title = b ? bookingTitle(b) : null;
@@ -762,7 +775,7 @@ export class PaymentsService {
    */
   private async applyLostChargeback(bookingId: string, installmentId: string, lostAmount: number, currency: string, disputeId: string) {
     const inst = await this.prisma.bookingInstallment.findUnique({ where: { id: installmentId } });
-    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { vendor_id: true, early_released_amount: true, released_gross: true, commission_amount: true } });
+    const booking = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { id: true, status: true, payout_credited_at: true, vendor_id: true, early_released_amount: true, released_gross: true, commission_amount: true, installments: true } });
     if (!inst || !booking) return 0;
     const take = round2(Math.min(lostAmount, Number(inst.amount) - Number(inst.refunded_amount)));
     if (take <= 0) return 0;
@@ -773,21 +786,44 @@ export class PaymentsService {
       data: { user_id: booking.vendor_id, type: 'chargeback_lost', provider: 'stripe', reference_number: disputeId, order_id: bookingId, status: 'succeeded', amount: -take, currency },
     });
     let recovered = 0;
-    if (inst.paid_out_at && partLost > 0) {
-      // already paid out: the vendor's part comes back (less Vendly's commission on it, which Vendly gives up)
-      const rate = Number(booking.released_gross ?? 0) > 0 ? Number(booking.commission_amount ?? 0) / Number(booking.released_gross) : currentFees().commission / 100;
-      recovered = round2(partLost * (1 - rate));
-      const commissionBack = round2(partLost - recovered);
-      if (recovered > 0) await this.takeBackPaidOut(booking.vendor_id, bookingId, recovered, currency, `chargeback-${disputeId}`);
-      if (commissionBack > 0) {
-        await this.prisma.paymentTransaction.create({ data: { user_id: booking.vendor_id, type: 'vendly_commission', provider: 'stripe', reference_number: bookingId, status: 'succeeded', amount: -commissionBack, currency } });
-      }
+    if (paidCancellationShare(booking)) {
+      const after = booking.installments.map((i) => (i.id === inst.id ? { ...i, refunded_amount: Number(inst.refunded_amount) + take } : i));
+      recovered = await this.takeBackCancellationShare(booking, after, currency, `chargeback-${disputeId}`);
+    } else if (inst.paid_out_at && partLost > 0) {
+      recovered = await this.takeBackShare(booking, partLost, currency, `chargeback-${disputeId}`);
     } else if (inst.kind === 'charge' && inst.sequence === 1 && Number(booking.early_released_amount ?? 0) > 0 && partLost > 0) {
       // the deposit was paid out early: what the bank took back is owed now; the final payout no longer takes it off
       recovered = round2(Math.min(partLost, Number(booking.early_released_amount)));
       await this.prisma.booking.update({ where: { id: bookingId }, data: { early_released_amount: { decrement: recovered } } });
       await this.takeBackPaidOut(booking.vendor_id, bookingId, recovered, currency, `chargeback-${disputeId}`);
     }
+    return recovered;
+  }
+
+  /** Takes `part` of a payout back from the vendor, less Vendly's commission on it, which Vendly gives up. Returns what they owe. */
+  private async takeBackShare(booking: { id: string; vendor_id: string; released_gross: unknown; commission_amount: unknown }, part: number, currency: string, key: string) {
+    const rate = Number(booking.released_gross ?? 0) > 0 ? Number(booking.commission_amount ?? 0) / Number(booking.released_gross) : currentFees().commission / 100;
+    const recovered = round2(part * (1 - rate));
+    const commissionBack = round2(part - recovered);
+    if (recovered > 0) await this.takeBackPaidOut(booking.vendor_id, booking.id, recovered, currency, key);
+    if (commissionBack > 0) {
+      await this.prisma.paymentTransaction.create({ data: { user_id: booking.vendor_id, type: 'vendly_commission', provider: 'stripe', reference_number: booking.id, status: 'succeeded', amount: -commissionBack, currency } });
+    }
+    return recovered;
+  }
+
+  /**
+   * A payment on a cancelled booking was taken back by the customer's bank after the vendor got the
+   * share they keep. That share can be less than what was paid, so only the part of it that what's
+   * left (`installments`) no longer covers comes back.
+   */
+  private async takeBackCancellationShare(booking: { id: string; vendor_id: string; released_gross: unknown; commission_amount: unknown }, installments: Parameters<typeof vendorPaidLeft>[0], currency: string, key: string) {
+    const had = Number(booking.released_gross);
+    const part = round2(had - vendorPaidLeft(installments));
+    if (part <= 0) return 0;
+    const recovered = await this.takeBackShare(booking, part, currency, key);
+    const left = round2(had - part);
+    await this.prisma.booking.update({ where: { id: booking.id }, data: { released_gross: left, commission_amount: round2((Number(booking.commission_amount ?? 0) * left) / had) } });
     return recovered;
   }
 
@@ -864,6 +900,19 @@ export class PaymentsService {
     await tx.booking.update({ where: { id: extra.booking_id }, data: { event_end_at: new Date(from.getTime() + extra.extends_minutes * 60_000) } });
   }
 
+  /**
+   * Marks an installment as failed (or to be tried again), unless it was settled in the meantime: Stripe
+   * can take the payment while our call to it times out, and its webhook marks the installment paid
+   * before the error gets here. Writing "failed" over that would charge the customer twice. Null = settled.
+   */
+  private async markFailed(installmentId: string, data: Prisma.BookingInstallmentUpdateInput) {
+    const settled = [InstallmentStatus.PAID, InstallmentStatus.REFUNDED, InstallmentStatus.CANCELLED];
+    return this.prisma.bookingInstallment.update({ where: { id: installmentId, status: { notIn: settled } }, data }).catch((e: any) => {
+      if (e?.code === 'P2025') return null;
+      throw e;
+    });
+  }
+
   private async recordFailure(
     installmentId: string,
     attempt: number,
@@ -882,17 +931,15 @@ export class PaymentsService {
     const stillOn = !b.status || b.status === BookingStatus.CONFIRMED || b.status === BookingStatus.IN_PROGRESS;
     if (dueKind && stillOn) return this.recordMissedDeposit(installmentId, attempt, message, b, inst, dueKind, paymentIntentId, needsCustomer);
     const exhausted = attempt >= MAX_ATTEMPTS || needsCustomer;
-    track('payment_failed', b.customer_id, { booking_id: b.id, attempt, final: exhausted, needs_customer: needsCustomer });
-    const updated = await this.prisma.bookingInstallment.update({
-      where: { id: installmentId },
-      data: {
-        status: exhausted ? InstallmentStatus.FAILED : InstallmentStatus.SCHEDULED,
-        attempts: attempt,
-        next_attempt_at: exhausted ? null : new Date(Date.now() + RETRY_INTERVAL_MS),
-        last_error: message,
-        payment_intent_id: paymentIntentId ?? undefined,
-      },
+    const updated = await this.markFailed(installmentId, {
+      status: exhausted ? InstallmentStatus.FAILED : InstallmentStatus.SCHEDULED,
+      attempts: attempt,
+      next_attempt_at: exhausted ? null : new Date(Date.now() + RETRY_INTERVAL_MS),
+      last_error: message,
+      payment_intent_id: paymentIntentId ?? undefined,
     });
+    if (!updated) return null;
+    track('payment_failed', b.customer_id, { booking_id: b.id, attempt, final: exhausted, needs_customer: needsCustomer });
     const title = b.listing?.title ?? 'your booking';
     const clientUrl = appConfig().app.client_app_url;
     const body = exhausted
@@ -950,21 +997,19 @@ export class PaymentsService {
     // only the first failure starts the clock
     const started = !b.payment_due_by;
     const dueBy = b.payment_due_by ?? paymentDueBy(now, rules.dueHours);
+    const retryAt = attempt === 1 && !needsCustomer ? autoRetryAt(now, dueBy, rules.retryHours) : null;
+    const updated = await this.markFailed(installmentId, {
+      status: retryAt ? InstallmentStatus.SCHEDULED : InstallmentStatus.FAILED,
+      attempts: attempt,
+      next_attempt_at: retryAt,
+      last_error: message,
+      payment_intent_id: paymentIntentId ?? undefined,
+    });
+    if (!updated) return null;
     if (started) {
       await this.prisma.booking.updateMany({ where: { id: b.id, payment_due_by: null }, data: { payment_due_by: dueBy, payment_due_kind: kind, payment_due_reminded_at: null } });
     }
-    const retryAt = attempt === 1 && !needsCustomer ? autoRetryAt(now, dueBy, rules.retryHours) : null;
     track('payment_failed', b.customer_id, { booking_id: b.id, attempt, final: !retryAt, needs_customer: needsCustomer, due: kind });
-    const updated = await this.prisma.bookingInstallment.update({
-      where: { id: installmentId },
-      data: {
-        status: retryAt ? InstallmentStatus.SCHEDULED : InstallmentStatus.FAILED,
-        attempts: attempt,
-        next_attempt_at: retryAt,
-        last_error: message,
-        payment_intent_id: paymentIntentId ?? undefined,
-      },
-    });
     await this.notifyPaymentDue(b, { kind, amount: Number(inst.amount), label: inst.label, dueBy, reason: message, retryAt, tellVendor: started });
     return updated;
   }
@@ -1476,11 +1521,61 @@ export class PaymentsService {
   }
 
   /**
+   * Settles what the vendor keeps (`keeps`) from a cancelled booking, once: Vendly's cancellation
+   * commission (Admin > Settings, 10% by default) and a deposit they already got early come off it, and
+   * the rest is paid out. Less than nothing left is owed back from future payouts. While the customer's
+   * bank reviews one of the payments the share is noted and waits (releaseHeldCancellation).
+   */
+  async settleCancellation(bookingId: string, keeps: number) {
+    const b = await this.prisma.booking.findUnique({ where: { id: bookingId }, select: { vendor_id: true, currency: true, early_released_amount: true, payout_credited_at: true } });
+    if (!b || b.payout_credited_at) return null;
+    const early = Number(b.early_released_amount ?? 0);
+    if (keeps <= 0 && early <= 0) return null;
+    const currency = b.currency ?? 'usd';
+    if (await this.chargebackOpen(bookingId)) {
+      const noted = await this.prisma.paymentTransaction.count({ where: { order_id: bookingId, type: HELD_SHARE } });
+      if (!noted) await this.prisma.paymentTransaction.create({ data: { user_id: b.vendor_id, type: HELD_SHARE, provider: 'stripe', reference_number: bookingId, order_id: bookingId, status: 'pending', amount: keeps, currency } });
+      return 'held';
+    }
+    const commission = keeps > 0 ? round2((keeps * cancellationCommission()) / 100) : 0;
+    const net = round2(keeps - early - commission);
+    const claimed = await this.prisma.$transaction(async (tx) => {
+      const c = await tx.booking.updateMany({
+        where: { id: bookingId, payout_credited_at: null },
+        data: { payout_credited_at: new Date(), ...(keeps > 0 ? { commission_amount: commission, released_gross: keeps } : {}) },
+      });
+      if (c.count !== 1) return false;
+      if (commission > 0) {
+        await tx.paymentTransaction.create({ data: { user_id: b.vendor_id, type: 'vendly_commission', provider: 'stripe', reference_number: bookingId, order_id: bookingId, status: 'succeeded', amount: commission, currency } });
+      }
+      if (net < 0) {
+        await tx.user.update({ where: { id: b.vendor_id }, data: { balance: { increment: net } } });
+        await tx.paymentTransaction.create({ data: { user_id: b.vendor_id, type: 'payout_recovery', provider: 'stripe', reference_number: bookingId, order_id: bookingId, status: 'succeeded', amount: net, currency } });
+      }
+      return true;
+    });
+    return claimed && net > 0 ? this.payOutCancellation(bookingId, net) : null;
+  }
+
+  /**
+   * The bank has decided on every dispute of a cancelled booking: the vendor's share that waited is
+   * settled, at most what the bank left of the customer's payments. Safe to repeat.
+   */
+  private async releaseHeldCancellation(bookingId: string) {
+    const held = await this.prisma.paymentTransaction.findFirst({ where: { order_id: bookingId, type: HELD_SHARE, status: 'pending' }, select: { id: true, amount: true } });
+    if (!held || (await this.chargebackOpen(bookingId))) return null;
+    const installments = await this.prisma.bookingInstallment.findMany({ where: { booking_id: bookingId } });
+    const res = await this.settleCancellation(bookingId, Math.min(Number(held.amount), vendorPaidLeft(installments)));
+    await this.prisma.paymentTransaction.update({ where: { id: held.id }, data: { status: 'succeeded' } });
+    return res;
+  }
+
+  /**
    * What the vendor keeps from a cancelled booking (cancellation terms): sent to their Stripe account from
    * the customer's payment, after anything they owe Vendly is settled from it, like a payout. Without a
    * payout account (or if Stripe refuses) it waits in their Vendly balance as before.
    */
-  async payOutCancellation(bookingId: string, amount: number) {
+  private async payOutCancellation(bookingId: string, amount: number) {
     const b = await this.prisma.booking.findUnique({
       where: { id: bookingId },
       select: { vendor_id: true, currency: true, payment_transaction_id: true, early_released_amount: true, vendor: { select: { stripe_connect_id: true, balance: true } }, installments: true },

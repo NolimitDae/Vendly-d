@@ -401,29 +401,6 @@ describe('ConversationService', () => {
     });
   });
 
-  describe('remove', () => {
-    it('should delete a conversation that belongs to the user', async () => {
-      mockPrisma.conversation.findFirst.mockResolvedValue({ id: 'conv-1' });
-      mockPrisma.conversation.delete.mockResolvedValue({ id: 'conv-1' });
-
-      const result = await service.remove('conv-1', 'user-1');
-
-      expect(result.success).toBe(true);
-      expect(result.message).toBe('Conversation deleted successfully');
-      expect(mockPrisma.conversation.delete).toHaveBeenCalledWith({
-        where: { id: 'conv-1' },
-      });
-    });
-
-    it('should throw NotFoundException when conversation is not found or user is not participant', async () => {
-      mockPrisma.conversation.findFirst.mockResolvedValue(null);
-
-      await expect(service.remove('bad-id', 'user-1')).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-  });
-
   describe('findAllUserInfo', () => {
     it('returns only the other party of the user bookings, without emails', async () => {
       mockPrisma.booking.findMany.mockResolvedValue([

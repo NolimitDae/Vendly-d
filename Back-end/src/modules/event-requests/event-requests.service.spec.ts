@@ -83,7 +83,7 @@ describe('EventRequestsService blocks', () => {
 });
 
 describe('EventRequestsService.respond', () => {
-  const request = { id: 'r1', status: 'OPEN', customer_id: 'cust', category_id: 'cat', event_date: new Date(IN_A_MONTH), category: { name: 'DJ' }, responses: [] as { vendor_id: string }[] };
+  const request = { id: 'r1', status: 'OPEN', customer_id: 'cust', category_id: 'cat', event_date: new Date(IN_A_MONTH), category: { name: 'DJ' }, customer: { status: 1, deleted_at: null as Date | null }, responses: [] as { vendor_id: string }[] };
   const dto = { listing_id: 'l1', amount: 650, message: 'Happy to play your reception!' };
 
   it('sends a quote into the 1:1 chat and records it', async () => {
@@ -101,6 +101,11 @@ describe('EventRequestsService.respond', () => {
     prisma.eventRequest.findUnique.mockResolvedValue({ ...request, responses: [{ vendor_id: 'v1' }] });
     await expect(service.respond('v1', 'r1', dto)).rejects.toThrow(/already sent/);
     prisma.eventRequest.findUnique.mockResolvedValue({ ...request, status: 'CLOSED' });
+    await expect(service.respond('v1', 'r1', dto)).rejects.toThrow(/closed/);
+    // a customer who was suspended or deleted their account can't answer a quote
+    prisma.eventRequest.findUnique.mockResolvedValue({ ...request, customer: { status: 0, deleted_at: null } });
+    await expect(service.respond('v1', 'r1', dto)).rejects.toThrow(/closed/);
+    prisma.eventRequest.findUnique.mockResolvedValue({ ...request, customer: { status: 0, deleted_at: new Date() } });
     await expect(service.respond('v1', 'r1', dto)).rejects.toThrow(/closed/);
     prisma.eventRequest.findUnique.mockResolvedValue(request);
     prisma.vendorListing.findFirst.mockResolvedValue({ id: 'l1', category_id: 'other' });

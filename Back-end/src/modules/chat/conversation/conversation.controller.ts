@@ -4,7 +4,6 @@ import {
   Post,
   Body,
   Param,
-  Delete,
   UseGuards,
   Req,
   Query,
@@ -83,16 +82,6 @@ export class ConversationController {
   unarchive(@Param('id') id: string, @Req() req) {
     return this.conversationService.unarchive(id, req.user.userId);
   }
-
-  // delete conversation
-  // Delete a conversation by ID
-  @Delete('delete-conversation/:id')
-  @ApiOperation({ summary: 'Delete a conversation by ID' })
-  async remove(@Param('id') id: string, @Req() req) {
-    const user = req.user.userId;
-    return this.conversationService.remove(id, user);
-  }
-
 
   // user information
   @Get('all-user')
