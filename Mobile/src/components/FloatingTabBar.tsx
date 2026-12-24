@@ -60,7 +60,7 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
             const onLongPress = () => navigation.emit({ type: 'tabLongPress', target: route.key });
             const content = (lit: boolean) => (
               <>
-                <Ionicons name={(lit ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name]) ?? 'ellipse-outline'} size={20} color={lit ? (V2 ? DARK.accent : '#fff') : DARK.muted} />
+                <Ionicons name={(lit ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name]) ?? 'ellipse-outline'} size={19} color={lit ? (V2 ? DARK.accent : '#fff') : DARK.muted} />
                 <Text style={[s.label, { color: lit ? (V2 ? DARK.accent : '#fff') : DARK.muted }]} numberOfLines={1}>{label}</Text>
               </>
             );
@@ -70,6 +70,8 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
                 onPress={onPress}
                 onLongPress={onLongPress}
                 style={s.tab}
+                // the bar is slim; the taps still get a full 48 points
+                hitSlop={{ top: 4, bottom: 4 }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
@@ -87,8 +89,8 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
   );
 }
 
-const TAB_HEIGHT = 46;
-const BAR_PADDING = 4;
+const TAB_HEIGHT = 40;
+const BAR_PADDING = 3;
 
 const s = StyleSheet.create({
   // floats over the page: nothing behind the bar itself
@@ -106,6 +108,6 @@ const s = StyleSheet.create({
   },
   row: { flexDirection: 'row' },
   tab: { flex: 1, height: TAB_HEIGHT, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 2 },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 1 },
   label: { fontSize: 10.5, fontFamily: FONTS.semibold },
 });
