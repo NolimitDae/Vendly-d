@@ -5,7 +5,6 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { DARK, FONTS, GLASS_EDGE } from '../constants/colors';
 import { SlidingPill, useSlidingHighlight } from './SlidingTabs';
-import { GlassSheen } from './Glass';
 import { haptic } from '../utils/haptics';
 
 /** How far the bar sits above the bottom of the screen. */
@@ -25,6 +24,7 @@ export function useTabBarSpace() {
  * edges, with the brand highlight sliding to the tab picked. Pages with the bar leave room for it with
  * useTabBarSpace(). A tab's `tabBarStyle: { display: 'none' }` hides it, as with the standard bar.
  */
+const V2 = (globalThis as any).localStorage?.getItem('bar') === '2';
 export default function FloatingTabBar({ state, descriptors, navigation, insets, icons }: BottomTabBarProps & { icons: Record<string, keyof typeof Ionicons.glyphMap> }) {
   const [width, setWidth] = React.useState(0);
   const count = state.routes.length;
@@ -39,11 +39,10 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
   if ((StyleSheet.flatten(focused.tabBarStyle as ViewStyle) as ViewStyle | undefined)?.display === 'none') return null;
 
   return (
-    <View pointerEvents="box-none" style={[s.band, { bottom: bottomGap(insets.bottom), left: 16 + insets.left, right: 16 + insets.right }]}>
+    <View pointerEvents="box-none" style={[s.band, { bottom: bottomGap(insets.bottom), left: 28 + insets.left, right: 28 + insets.right }]}>
       <View style={s.bar}>
-        <GlassSheen radius={29} />
         <View style={s.row} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
-          <SlidingPill pill={hl.pill} height={TAB_HEIGHT} span={slot} />
+          {!V2 && <SlidingPill pill={hl.pill} height={TAB_HEIGHT} span={slot} color="#432A4A" />}
           {state.routes.map((route, i) => {
             const { options } = descriptors[route.key];
             const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : options.title ?? route.name;
@@ -61,8 +60,8 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
             const onLongPress = () => navigation.emit({ type: 'tabLongPress', target: route.key });
             const content = (lit: boolean) => (
               <>
-                <Ionicons name={icons[route.name] ?? 'ellipse-outline'} size={20} color={lit ? '#fff' : DARK.muted} />
-                <Text style={[s.label, { color: lit ? '#fff' : DARK.muted }]} numberOfLines={1}>{label}</Text>
+                <Ionicons name={(lit ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name]) ?? 'ellipse-outline'} size={20} color={lit ? (V2 ? DARK.accent : '#fff') : DARK.muted} />
+                <Text style={[s.label, { color: lit ? (V2 ? DARK.accent : '#fff') : DARK.muted }]} numberOfLines={1}>{label}</Text>
               </>
             );
             return (
@@ -97,10 +96,10 @@ const s = StyleSheet.create({
   bar: {
     padding: BAR_PADDING,
     borderRadius: 30,
-    backgroundColor: 'rgba(40,18,47,0.95)',
+    backgroundColor: '#211427',
     ...GLASS_EDGE,
     shadowColor: '#000',
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.28,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,

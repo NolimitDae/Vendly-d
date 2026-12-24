@@ -97,10 +97,13 @@ export const SlidingPill = React.memo(function SlidingPill({
   pill,
   height,
   span,
+  color,
 }: {
   pill: ReturnType<typeof useSlidingHighlight>['pill'];
   height: number;
   span: number;
+  /** one flat colour (it must be opaque: the pieces overlap) instead of the brand gradient */
+  color?: string;
 }) {
   const parts = React.useMemo(
     () => ({
@@ -114,6 +117,7 @@ export const SlidingPill = React.memo(function SlidingPill({
   const w = Math.max(span, height);
   // the part of the pill's gradient (0 = left edge, 1 = right edge) a piece covers, drawn across that piece
   const slice = (from: number, to: number) => {
+    if (color) return <View style={[StyleSheet.absoluteFill, { backgroundColor: color }]} />;
     const points = [from, ...BRAND_GRADIENT_STOPS.filter((t) => t > from && t < to), to];
     return (
       <LinearGradient
