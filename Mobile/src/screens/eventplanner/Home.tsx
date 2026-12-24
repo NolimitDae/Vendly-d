@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { format, parseISO } from 'date-fns';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BrandGradient, Card } from '../../components/brand';
+import { Card } from '../../components/brand';
 import { DARK, FONTS, GLASS } from '../../constants/colors';
-import { GlassSheen, Glow } from '../../components/Glass';
+import { Glow } from '../../components/Glass';
 import { useAuth } from '../../context/AuthContext';
 import { BookingService, type Booking } from '../../services/booking.service';
 import { EventsService, type Event, type EventStatus } from '../../services/events.service';
@@ -102,11 +102,10 @@ export default function EPHome() {
         <Text style={s.sectionTitle}>Analytics</Text>
         <View style={s.grid}>
           {stats.map((st) => (
-            <BrandGradient key={st.label} style={s.stat}>
-              <GlassSheen radius={16} strong />
+            <View key={st.label} style={s.stat}>
               <Text style={s.statLabel}>{st.label}</Text>
               <Text style={s.statValue}>{st.value}</Text>
-            </BrandGradient>
+            </View>
           ))}
         </View>
       </View>
@@ -152,7 +151,7 @@ const s = StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  stat: { width: '47.5%', borderRadius: 16, paddingVertical: 20, alignItems: 'center', gap: 6 },
+  stat: { ...GLASS, width: '47.5%', borderRadius: 16, paddingVertical: 20, alignItems: 'center', gap: 6 },
   statLabel: { color: '#fff', fontSize: 15, fontFamily: FONTS.regular },
   statValue: { color: '#fff', fontSize: 28, fontFamily: FONTS.semibold },
   action: { flex: 1, borderRadius: 16, ...GLASS, paddingVertical: 18, alignItems: 'center', gap: 8 },

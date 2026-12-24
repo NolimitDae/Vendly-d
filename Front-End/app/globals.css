@@ -439,25 +439,25 @@ button,
  *   page-bg        a page's background: soft brand colour for the glass to pick up
  */
 :root {
-  --glass-tint: rgba(255, 255, 255, 0.62);
-  --glass-tint-dense: rgba(255, 255, 255, 0.82);
-  --glass-panel: rgba(255, 255, 255, 0.93);
-  --glass-edge: rgba(94, 27, 102, 0.12);
-  --glass-shine: rgba(255, 255, 255, 0.95);
-  --glass-shine-low: rgba(255, 255, 255, 0.35);
-  --glass-shadow: 0 12px 36px -12px rgba(58, 16, 64, 0.28), 0 2px 6px rgba(58, 16, 64, 0.06);
-  /* a spring that settles with one small overshoot */
-  --spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+  --glass-tint: rgba(255, 255, 255, 0.8);
+  --glass-tint-dense: rgba(255, 255, 255, 0.93);
+  --glass-panel: #fff;
+  --glass-edge: rgba(40, 16, 46, 0.08);
+  --glass-shine: rgba(255, 255, 255, 0.6);
+  --glass-shine-low: transparent;
+  --glass-shadow: 0 8px 24px -14px rgba(40, 16, 46, 0.2), 0 1px 3px rgba(40, 16, 46, 0.05);
+  /* quick start, soft stop, no bounce */
+  --spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   --glide: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .dark {
-  --glass-tint: rgba(39, 20, 46, 0.62);
-  --glass-tint-dense: rgba(39, 20, 46, 0.84);
-  --glass-panel: rgba(39, 25, 45, 0.94);
-  --glass-edge: rgba(217, 166, 221, 0.16);
-  --glass-shine: rgba(255, 255, 255, 0.2);
-  --glass-shine-low: rgba(255, 255, 255, 0.05);
-  --glass-shadow: 0 16px 44px -12px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --glass-tint: rgba(32, 20, 37, 0.8);
+  --glass-tint-dense: rgba(36, 24, 41, 0.95);
+  --glass-panel: #27192d;
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-shine: rgba(255, 255, 255, 0.05);
+  --glass-shine-low: transparent;
+  --glass-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.5);
 }
 
 @utility glass-bar {
@@ -471,15 +471,15 @@ button,
     border-radius: inherit;
     border: 1px solid var(--glass-edge);
     background: linear-gradient(180deg, var(--glass-shine-low), transparent 55%), var(--glass-tint);
-    -webkit-backdrop-filter: blur(22px) saturate(1.8);
-    backdrop-filter: blur(22px) saturate(1.8);
+    -webkit-backdrop-filter: blur(22px) saturate(1.2);
+    backdrop-filter: blur(22px) saturate(1.2);
     box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 -1px 0 var(--glass-shine-low), var(--glass-shadow);
   }
 }
 @utility glass-menu {
   background: linear-gradient(180deg, var(--glass-shine-low), transparent 40%), var(--glass-tint-dense);
-  -webkit-backdrop-filter: blur(28px) saturate(1.8);
-  backdrop-filter: blur(28px) saturate(1.8);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  backdrop-filter: blur(28px) saturate(1.2);
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
 }
@@ -493,13 +493,13 @@ button,
   background: var(--glass-panel);
   border: 1px solid var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-shine), 0 32px 80px -24px rgba(30, 8, 34, 0.55);
-  animation: glass-rise 0.5s var(--spring) backwards;
+  animation: glass-rise 0.28s var(--spring) backwards;
 }
 @utility glass-chip {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), transparent 60%), rgba(255, 255, 255, 0.72);
   color: #3a1040;
-  -webkit-backdrop-filter: blur(14px) saturate(1.8);
-  backdrop-filter: blur(14px) saturate(1.8);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 2px 10px rgba(30, 8, 34, 0.18);
   .dark & {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 60%), rgba(30, 8, 34, 0.66);
@@ -509,20 +509,18 @@ button,
 }
 @utility glide-pill {
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--glass-shine-low), transparent 60%), rgba(168, 74, 176, 0.14);
-  box-shadow: inset 0 1px 0 var(--glass-shine-low), inset 0 0 0 1px var(--glass-edge);
+  background: linear-gradient(180deg, var(--glass-shine-low), transparent 60%), rgba(122, 42, 130, 0.08);
+  box-shadow: inset 0 1px 0 var(--glass-shine-low);
 }
 @utility page-bg {
   background-color: var(--color-gray-50);
   background-image:
-    radial-gradient(60rem 34rem at 88% -8rem, rgba(168, 74, 176, 0.2), transparent 70%),
-    radial-gradient(48rem 30rem at -6% 10rem, rgba(217, 166, 221, 0.26), transparent 70%);
+    radial-gradient(60rem 34rem at 88% -8rem, rgba(168, 74, 176, 0.07), transparent 70%);
   background-repeat: no-repeat;
   .dark & {
     background-color: var(--color-gray-900);
     background-image:
-      radial-gradient(60rem 34rem at 88% -8rem, rgba(168, 74, 176, 0.3), transparent 70%),
-      radial-gradient(48rem 30rem at -6% 10rem, rgba(122, 42, 130, 0.32), transparent 70%);
+      radial-gradient(60rem 34rem at 88% -8rem, rgba(168, 74, 176, 0.1), transparent 70%);
   }
 }
 
@@ -530,31 +528,31 @@ button,
   from { opacity: 0; }
 }
 @keyframes glass-pop {
-  from { opacity: 0; scale: 0.9; translate: 0 -8px; }
+  from { opacity: 0; scale: 0.97; translate: 0 -4px; }
 }
 @keyframes glass-rise {
-  from { opacity: 0; scale: 0.94; translate: 0 18px; }
+  from { opacity: 0; scale: 0.98; translate: 0 8px; }
 }
 @keyframes card-in {
-  from { opacity: 0; translate: 0 16px; }
+  from { opacity: 0; translate: 0 8px; }
 }
 
 /* menus grow out of the button that opened them */
 @utility pop-in {
   transform-origin: var(--pop-from, top right);
-  animation: glass-pop 0.42s var(--spring) backwards;
+  animation: glass-pop 0.22s var(--spring) backwards;
 }
 /* cards arrive one after another: set --i to the card's place in the row */
 @utility card-in {
   animation: card-in 0.55s var(--glide) backwards;
-  animation-delay: calc(var(--i, 0) * 45ms);
+  animation-delay: calc(var(--i, 0) * 30ms);
 }
 /* a card you can open lifts towards the pointer */
 @utility card-lift {
   transition: translate 0.35s var(--glide), box-shadow 0.35s var(--glide), border-color 0.35s var(--glide);
   @media (hover: hover) {
     &:hover {
-      translate: 0 -4px;
+      translate: 0 -2px;
       box-shadow: var(--glass-shadow);
     }
   }
@@ -564,11 +562,11 @@ button,
 @layer base {
   button,
   [role="button"] {
-    transition: scale 0.4s var(--spring);
+    transition: scale 0.2s var(--spring);
   }
   button:active:not(:disabled),
   [role="button"]:active {
-    scale: 0.97;
+    scale: 0.98;
     transition-duration: 0.08s;
   }
 }

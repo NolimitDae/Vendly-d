@@ -15,8 +15,7 @@ import {
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS, GLASS, GLASS_EDGE } from '../constants/colors';
-import { GlassSheen } from './Glass';
+import { BRAND_GRADIENT, BRAND_GRADIENT_STOPS, DARK, FONTS, GLASS } from '../constants/colors';
 import { useReduceMotion } from '../hooks/useReduceMotion';
 import { haptic } from '../utils/haptics';
 
@@ -145,7 +144,7 @@ export function BrandGradient({ style, children }: { style?: StyleProp<ViewStyle
 
 /**
  * A pressable that sinks slightly while held, like iOS controls and cards: 0.97 in 120 ms ease-out on
- * press-in, a springy return on release. It only animates transform on the native driver, and stays still when
+ * press-in, a quick, soft return on release. It only animates transform on the native driver, and stays still when
  * the iPhone's Reduce Motion setting is on.
  */
 export function PressableScale({
@@ -167,7 +166,7 @@ export function PressableScale({
       onPress={onPress}
       disabled={disabled}
       onPressIn={() => to(scaleTo)}
-      onPressOut={() => !reduceMotion && Animated.spring(scale, { toValue: 1, stiffness: 320, damping: 14, mass: 0.7, useNativeDriver: true }).start()}
+      onPressOut={() => !reduceMotion && Animated.spring(scale, { toValue: 1, stiffness: 320, damping: 26, mass: 0.7, useNativeDriver: true }).start()}
       // a finger drifting a little while pressing shouldn't cancel the tap
       pressRetentionOffset={{ top: 20, bottom: 20, left: 20, right: 20 }}
       style={[style, { transform: [{ scale }] }]}
@@ -211,7 +210,6 @@ export function GradientButton({
       style={[{ opacity: disabled ? 0.4 : 1 }, style]}
     >
       <BrandGradient style={[ui.button, pill && { borderRadius: 100, height: 54 }]}>
-        <GlassSheen radius={pill ? 27 : 23} strong />
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={ui.buttonText}>{title}</Text>}
       </BrandGradient>
     </PressableScale>
@@ -320,7 +318,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: !!active }}
     >
-      {active ? <BrandGradient style={[ui.chip, GLASS_EDGE]}>{inner}</BrandGradient> : <View style={[ui.chip, GLASS]}>{inner}</View>}
+      {active ? <BrandGradient style={ui.chip}>{inner}</BrandGradient> : <View style={[ui.chip, GLASS]}>{inner}</View>}
     </Pressable>
   );
 }

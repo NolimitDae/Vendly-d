@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BrandGradient, Card } from '../../components/brand';
 import { DARK, FONTS, GLASS } from '../../constants/colors';
-import { GlassSheen, Glow } from '../../components/Glass';
+import { Glow } from '../../components/Glass';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { BookingService, type Booking } from '../../services/booking.service';
@@ -125,11 +125,10 @@ export default function VendorDashboard() {
         <Text style={s.sectionTitle}>Analytics</Text>
         <View style={s.grid}>
           {tiles.map((st) => (
-            <BrandGradient key={st.label} style={s.stat}>
-              <GlassSheen radius={16} strong />
+            <View key={st.label} style={s.stat}>
               <Text style={s.statLabel}>{st.label}</Text>
               <Text style={s.statValue} adjustsFontSizeToFit numberOfLines={1}>{st.value}</Text>
-            </BrandGradient>
+            </View>
           ))}
         </View>
         {stats && (
@@ -230,7 +229,7 @@ const s = StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   link: { color: DARK.accent, fontSize: 14, fontFamily: FONTS.medium },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  stat: { width: '47.5%', borderRadius: 16, paddingVertical: 20, alignItems: 'center', gap: 6 },
+  stat: { ...GLASS, width: '47.5%', borderRadius: 16, paddingVertical: 20, alignItems: 'center', gap: 6 },
   statLabel: { color: '#fff', fontSize: 15, fontFamily: FONTS.regular },
   statValue: { color: '#fff', fontSize: 28, fontFamily: FONTS.semibold, paddingHorizontal: 8 },
   hint: { color: DARK.muted, fontSize: 12, lineHeight: 18, fontFamily: FONTS.regular },

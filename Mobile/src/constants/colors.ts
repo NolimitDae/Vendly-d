@@ -38,10 +38,10 @@ export const DARK = {
   border: '#A84AB0',
 } as const;
 
-/** The light catching the edge of a glass surface: brighter along the top. */
-export const GLASS_EDGE = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderTopColor: 'rgba(255,255,255,0.2)' } as const;
-/** A glass card: see-through enough to pick up the glow behind it (components/Glass.tsx). Not for anything over a photo or a dimmed page. */
-export const GLASS = { backgroundColor: 'rgba(217,166,221,0.1)', ...GLASS_EDGE } as const;
+/** A hairline that separates a surface from the page. */
+export const GLASS_EDGE = { borderWidth: 1, borderColor: 'rgba(255,255,255,0.06)' } as const;
+/** A card: a quiet, flat tint of the page. Glass itself is kept for what floats (the tab bar and sheets). */
+export const GLASS = { backgroundColor: 'rgba(255,255,255,0.055)', ...GLASS_EDGE } as const;
 
 export const BRAND_GRADIENT = ['#4A1650', '#7A2A82', '#A84AB0'] as const;
 export const BRAND_GRADIENT_STOPS = [0, 0.52, 1] as const;
