@@ -21,10 +21,9 @@ export function useTabBarSpace() {
 
 /**
  * The bottom menu: a rounded bar floating over the page (no strip behind it), inset from the screen
- * edges, with the brand highlight sliding to the tab picked. Pages with the bar leave room for it with
+ * edges, with a soft plum highlight sliding to the tab picked. Pages with the bar leave room for it with
  * useTabBarSpace(). A tab's `tabBarStyle: { display: 'none' }` hides it, as with the standard bar.
  */
-const V2 = (globalThis as any).localStorage?.getItem('bar') === '2';
 export default function FloatingTabBar({ state, descriptors, navigation, insets, icons }: BottomTabBarProps & { icons: Record<string, keyof typeof Ionicons.glyphMap> }) {
   const [width, setWidth] = React.useState(0);
   const count = state.routes.length;
@@ -42,7 +41,7 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
     <View pointerEvents="box-none" style={[s.band, { bottom: bottomGap(insets.bottom), left: 28 + insets.left, right: 28 + insets.right }]}>
       <View style={s.bar}>
         <View style={s.row} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
-          {!V2 && <SlidingPill pill={hl.pill} height={TAB_HEIGHT} span={slot} color="#432A4A" />}
+          <SlidingPill pill={hl.pill} height={TAB_HEIGHT} span={slot} color="#432A4A" />
           {state.routes.map((route, i) => {
             const { options } = descriptors[route.key];
             const label = typeof options.tabBarLabel === 'string' ? options.tabBarLabel : options.title ?? route.name;
@@ -60,8 +59,8 @@ export default function FloatingTabBar({ state, descriptors, navigation, insets,
             const onLongPress = () => navigation.emit({ type: 'tabLongPress', target: route.key });
             const content = (lit: boolean) => (
               <>
-                <Ionicons name={(lit ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name]) ?? 'ellipse-outline'} size={19} color={lit ? (V2 ? DARK.accent : '#fff') : DARK.muted} />
-                <Text style={[s.label, { color: lit ? (V2 ? DARK.accent : '#fff') : DARK.muted }]} numberOfLines={1}>{label}</Text>
+                <Ionicons name={(lit ? (icons[route.name]?.replace('-outline', '') as keyof typeof Ionicons.glyphMap) : icons[route.name]) ?? 'ellipse-outline'} size={19} color={lit ? '#fff' : DARK.muted} />
+                <Text style={[s.label, { color: lit ? '#fff' : DARK.muted }]} numberOfLines={1}>{label}</Text>
               </>
             );
             return (
