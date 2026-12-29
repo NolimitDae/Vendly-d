@@ -2,6 +2,7 @@
 
 import { BookingProtection, TrustBadges, type VendorTrust } from "@/components/marketplace/TrustBadges";
 import { isLoggedIn as hasSession } from "@/lib/session";
+import { signUpToBook } from "@/lib/returnTo";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MarketplaceService } from "@/service/marketplace/marketplace.service";
@@ -125,6 +126,15 @@ export default function ListingDetailPage() {
   const [savingToggle, setSavingToggle] = useState(false);
   const [blockedDates, setBlockedDates] = useState<BlockedDate[]>([]);
   const isLoggedIn = hasSession();
+
+  // back from signing up or logging in to book: open the booking form they were after, once
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("book") !== "1") return;
+    q.delete("book");
+    window.history.replaceState(null, "", window.location.pathname + (q.size ? `?${q}` : ""));
+    if (hasSession()) setShowBooking(true);
+  }, []);
 
   // Event planner state
   const [userType, setUserType] = useState<string | null>(null);
@@ -603,10 +613,10 @@ export default function ListingDetailPage() {
                 </div>
               ) : (
                 <Link
-                  href="/login"
+                  href={signUpToBook(`/marketplace/${id}?book=1`)}
                   className="block w-full mt-5 bg-primary text-primary-foreground py-3 rounded-xl font-semibold text-center hover:bg-primary/90 transition"
                 >
-                  Log in to Book
+                  Book Now
                 </Link>
               )}
               <BookingProtection className="mt-4" />

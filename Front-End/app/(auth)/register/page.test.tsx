@@ -102,6 +102,22 @@ describe('RegisterPage', () => {
     });
   });
 
+  describe('from a listing (Book Now)', () => {
+    beforeEach(() => window.history.replaceState(null, '', '/register?type=CLIENT&redirect=%2Fmarketplace%2Fabc%3Fbook%3D1'));
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    it('goes straight to the customer form and keeps the listing for the code and login pages', async () => {
+      (AuthService.register as jest.Mock).mockResolvedValue({ data: { success: true } });
+      const user = userEvent.setup();
+      render(<RegisterPage />);
+      expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+      expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login?redirect=%2Fmarketplace%2Fabc%3Fbook%3D1');
+      await fillDetailsForm(user);
+      await user.click(screen.getByRole('button', { name: /create account/i }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/otp?email=john%40example.com&purpose=verify&redirect=%2Fmarketplace%2Fabc%3Fbook%3D1'));
+    });
+  });
+
   // Step 2 — details form
   describe('Step 2: details form', () => {
     it('renders all required fields for CLIENT type', async () => {

@@ -68,6 +68,7 @@ describe('OTPPageContent', () => {
     jest.clearAllMocks();
     mockSearchParams.delete('email');
     mockSearchParams.delete('purpose');
+    mockSearchParams.delete('redirect');
   });
 
   it('renders the OTP heading', () => {
@@ -119,6 +120,33 @@ describe('OTPPageContent', () => {
       await waitFor(() => {
         expect(mockPush).toHaveBeenCalledWith('/login');
       });
+    });
+
+    it('goes back to the listing, signed in, when the code signs a new account in', async () => {
+      mockSearchParams.set('redirect', '/marketplace/abc?book=1');
+      (AuthService.verifyEmail as jest.Mock).mockResolvedValue({ data: { success: true, authorization: { type: 'cookie' }, type: 'CLIENT' } });
+      const user = userEvent.setup();
+      render(<OTPPageContent />);
+      await user.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/marketplace/abc?book=1'));
+    });
+
+    it('takes a new vendor to their dashboard, and never leaves the site', async () => {
+      mockSearchParams.set('redirect', '//evil.example');
+      (AuthService.verifyEmail as jest.Mock).mockResolvedValue({ data: { success: true, authorization: { type: 'cookie' }, type: 'VENDOR' } });
+      const user = userEvent.setup();
+      render(<OTPPageContent />);
+      await user.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/vendor'));
+    });
+
+    it('carries the listing on to the login page when the code does not sign them in', async () => {
+      mockSearchParams.set('redirect', '/marketplace/abc');
+      (AuthService.verifyEmail as jest.Mock).mockResolvedValue({ data: { success: true } });
+      const user = userEvent.setup();
+      render(<OTPPageContent />);
+      await user.click(screen.getByRole('button', { name: /submit/i }));
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/login?redirect=%2Fmarketplace%2Fabc'));
     });
 
     it('shows error message when verification fails', async () => {

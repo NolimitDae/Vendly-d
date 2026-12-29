@@ -1,6 +1,7 @@
 "use client";
 
 import { isLoggedIn as hasSession } from "@/lib/session";
+import { signUpToBook } from "@/lib/returnTo";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -89,7 +90,7 @@ export default function RentalItemPage() {
   };
 
   const send = async () => {
-    if (!loggedIn) return router.push(`/login?redirect=/rentals/${id}`);
+    if (!loggedIn) return router.push(signUpToBook(`/rentals/${id}?from=${startKey}&to=${endKey}`));
     if (!start) return toast.error("Pick your dates first");
     if (!card) return toast.error("Add a card. It is only charged once the vendor accepts.");
     if (quote && !quote.available) return toast.error("Not enough stock for some items. Lower the quantity or change dates.");
@@ -297,7 +298,7 @@ export default function RentalItemPage() {
               className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {sending && <Loader2 className="w-4 h-4 animate-spin" />}
-              {!start ? "Pick dates to continue" : !loggedIn ? "Log in to request" : quote ? `Send request · ${money(quote.due_on_accept)}` : "Send request"}
+              {!start ? "Pick dates to continue" : !loggedIn ? "Continue to request" : quote ? `Send request · ${money(quote.due_on_accept)}` : "Send request"}
             </button>
             <p className="text-xs text-center text-gray-500 dark:text-gray-400 flex items-center justify-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Nothing is charged until the vendor accepts.

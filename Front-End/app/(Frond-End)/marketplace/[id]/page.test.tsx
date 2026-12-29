@@ -217,14 +217,13 @@ describe('ListingDetailPage', () => {
   });
 
   describe('unauthenticated user', () => {
-    it('shows "Log in to Book" link instead of Book Now button', async () => {
+    it('sends Book Now to customer sign-up, which comes back to this listing', async () => {
       setupNotLoggedIn();
       setupListingMock();
       render(<ListingDetailPage />);
       await waitFor(() => {
-        expect(screen.getByText('Log in to Book')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Book Now' })).toHaveAttribute('href', `/register?type=CLIENT&redirect=${encodeURIComponent('/marketplace/listing-abc?book=1')}`);
       });
-      expect(screen.queryByText('Book Now')).not.toBeInTheDocument();
     });
 
     it('shows toast when unauthenticated user clicks the save button', async () => {
@@ -247,6 +246,15 @@ describe('ListingDetailPage', () => {
       await waitFor(() => {
         expect(screen.getByRole('button', { name: 'Book Now' })).toBeInTheDocument();
       });
+    });
+
+    it('opens the booking form on coming back from sign-up, once', async () => {
+      window.history.replaceState(null, '', '/marketplace/listing-abc?book=1');
+      setupLoggedIn('CLIENT');
+      setupListingMock();
+      render(<ListingDetailPage />);
+      expect(await screen.findByTestId('booking-modal')).toBeInTheDocument();
+      expect(window.location.search).toBe('');
     });
 
     it('does NOT show Add to Event button', async () => {

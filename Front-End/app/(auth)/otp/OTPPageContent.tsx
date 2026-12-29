@@ -7,12 +7,16 @@ import AuthRightSection from "../../../components/Dashboard/auth/AuthRightSectio
 import OtpForm from "../../../components/Dashboard/auth/otp/OtpForm";
 import { AuthService } from "@/service/auth/auth.service";
 import { toast } from "react-toastify";
+import { saveSession } from "@/lib/session";
+import { safePath, withReturn } from "@/lib/returnTo";
+import { homeFor } from "@/components/Dashboard/auth/login/SocialSignIn";
 
 const OTPPageContent = () => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const email = searchParams.get("email") ?? "";
   const purpose = searchParams.get("purpose") ?? "verify";
+  const back = safePath(searchParams.get("redirect"));
 
   const handleComplete = async (otp: string) => {
     if (purpose === "verify") {
@@ -20,7 +24,14 @@ const OTPPageContent = () => {
       if (!res.data?.success) {
         throw new Error(res.data?.message || "Verification failed");
       }
-      router.push("/login");
+      // a new account is signed in by its code; otherwise (e.g. it was already confirmed) they log in
+      if (res.data.authorization) {
+        saveSession(res.data.authorization.access_token, res.data.authorization.refresh_token);
+        toast.success("Welcome to Vendly!");
+        router.push(back ?? homeFor(res.data.type));
+      } else {
+        router.push(withReturn("/login", back));
+      }
     } else {
       router.push(
         `/change-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(otp)}`,

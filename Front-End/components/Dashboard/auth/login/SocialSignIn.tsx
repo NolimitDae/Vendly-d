@@ -9,6 +9,7 @@ import { AuthService } from "@/service/auth/auth.service";
 import { saveSession } from "@/lib/session";
 import CodeInput from "@/components/twofa/CodeInput";
 import { codeReady } from "@/lib/twofaCode";
+import { returnTo } from "@/lib/returnTo";
 
 /** The website's Google OAuth client ID (public, set at build time). Without it the Google button isn't shown. */
 export const googleClientId = () => process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -86,13 +87,17 @@ export default function SocialSignIn() {
     try {
       const res = await AuthService.social({ ...p, ...extra });
       if (res.data?.needs_role) {
+        // someone on their way back to a listing is here to book
+        if (returnTo()) setRole((r) => r ?? "CLIENT");
         setStep("role");
         return;
       }
       if (!res.data?.success) throw new Error(res.data?.message ?? "Sign-in failed");
       saveSession(res.data.authorization?.access_token, res.data.authorization?.refresh_token);
       toast.success("Welcome to Vendly!");
-      router.push(homeFor(res.data.type));
+      // a new vendor or planner account starts at its own home; everyone else goes back to where they were
+      const newBusiness = !!extra.role && extra.role !== "CLIENT";
+      router.push((!newBusiness && returnTo()) || homeFor(res.data.type));
     } catch (e: any) {
       const msg: string = e?.response?.data?.message ?? e?.message ?? "";
       if (msg === "Token is required") setStep("code");

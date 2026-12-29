@@ -12,6 +12,9 @@ jest.mock('next/link', () => ({
   ),
 }));
 
+let pathname = '/marketplace';
+jest.mock('next/navigation', () => ({ usePathname: () => pathname }));
+
 const markSeen = jest.fn();
 let ctx: { data: Onboarding | null } = { data: null };
 jest.mock('@/providers/OnboardingProvider', () => ({ useOnboarding: () => ({ ...ctx, markSeen, refresh: jest.fn() }) }));
@@ -72,6 +75,20 @@ describe('OnboardingPopup', () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
   const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+  it('waits while someone is on a listing or rental, so it never covers the booking form', () => {
+    ctx = { data: customer({ popup: 'intro' }) };
+    pathname = '/marketplace/abc';
+    const { rerender } = render(<OnboardingPopup />);
+    act(() => { jest.advanceTimersByTime(5000); });
+    expect(screen.queryByText('Welcome to Vendly')).toBeNull();
+    expect(markSeen).not.toHaveBeenCalled();
+    pathname = '/bookings';
+    rerender(<OnboardingPopup />);
+    act(() => { jest.advanceTimersByTime(1500); });
+    expect(screen.getByText('Welcome to Vendly')).toBeInTheDocument();
+    pathname = '/marketplace';
+  });
 
   it('shows the welcome checklist, records it as soon as it shows, and closes', async () => {
     ctx = { data: customer({ popup: 'intro' }) };

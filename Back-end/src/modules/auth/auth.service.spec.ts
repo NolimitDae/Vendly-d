@@ -38,6 +38,7 @@ const mockUserRepo = {
 const mockUcodeRepo = {
   createToken: jest.fn(),
   verifyToken: jest.fn(),
+  validateToken: jest.fn(),
 };
 
 const mockJwt = {
@@ -371,6 +372,38 @@ describe('AuthService', () => {
       await service.forgotPassword('jane@test.com');
       mockUcodeRepo.verifyToken.mockResolvedValue({ success: true });
       expect(((await service.verifyToken({ email: 'jane@test.com', token: '123456' })) as any).success).toBe(true);
+    });
+  });
+
+  describe('verifyEmail', () => {
+    const fresh = { id: 'user-1', email: 'jane@test.com', type: 'CLIENT', status: 1, email_verified_at: null, deleted_at: null, is_two_factor_enabled: false };
+    const verify = async (user: object, signIn = true) => {
+      memoryRedis();
+      mockRedis.incr.mockResolvedValue(1);
+      mockUserRepo.exist.mockResolvedValue({ ...fresh, ...user });
+      mockUserRepo.getUserDetails.mockResolvedValue({ ...fresh, ...user });
+      return (await service.verifyEmail({ email: 'jane@test.com', token: '482913', signIn })) as any;
+    };
+    beforeEach(() => mockUcodeRepo.validateToken.mockResolvedValue(true));
+
+    it('signs a new account in with its first code', async () => {
+      expect(await verify({})).toMatchObject({ success: true, type: 'CLIENT', authorization: { access_token: 'mock-token' } });
+    });
+
+    it.each([
+      ['already confirmed', { email_verified_at: new Date() }],
+      ['suspended', { status: 0 }],
+      ['deleted', { deleted_at: new Date() }],
+      ['using two-step sign-in', { is_two_factor_enabled: true }],
+      ['an admin', { type: 'ADMIN' }],
+    ])('never signs in an account that is %s', async (_why, user) => {
+      expect(await verify(user)).toEqual({ success: true, message: 'Email verified successfully' });
+    });
+
+    it('only signs in when asked to (the app signs in by itself), and never with a wrong code', async () => {
+      expect((await verify({}, false)).authorization).toBeUndefined();
+      mockUcodeRepo.validateToken.mockResolvedValue(false);
+      expect(await verify({})).toEqual({ success: false, message: 'Invalid token' });
     });
   });
 

@@ -8,7 +8,7 @@ import EmailIcon from "@/icons/EmailIcon";
 import LockIcon from "@/icons/LockIcon";
 import { Checkbox } from "@/components/ui/checkbox";
 import HorizontalLineIcon from "@/icons/HorizontalLineIcon";
-import SocialSignIn, { socialSignInOffered } from "./SocialSignIn";
+import SocialSignIn, { homeFor, socialSignInOffered } from "./SocialSignIn";
 import GenericButton from "../GenericButton";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -18,6 +18,7 @@ import { toast } from "react-toastify";
 import { ShieldCheck } from "lucide-react";
 import CodeInput from "@/components/twofa/CodeInput";
 import { codeReady } from "@/lib/twofaCode";
+import { returnTo, withReturn } from "@/lib/returnTo";
 
 type FormValues = {
   email: string;
@@ -31,6 +32,9 @@ const LoginForm = () => {
   const [twoFACode, setTwoFACode] = React.useState("");
   const [pendingCredentials, setPendingCredentials] = React.useState<FormValues | null>(null);
   const router = useRouter();
+  // the page they came from (e.g. a listing they want to book), carried on to sign-up too
+  const [back, setBack] = React.useState<string | null>(null);
+  React.useEffect(() => setBack(returnTo()), []);
 
   const {
     register,
@@ -49,15 +53,7 @@ const LoginForm = () => {
         saveSession(accessToken, res.data.authorization?.refresh_token);
       }
       toast.success("Welcome back!");
-      if (userType === "ADMIN") {
-        router.push("/dashboard");
-      } else if (userType === "VENDOR") {
-        router.push("/vendor");
-      } else if (userType === "EVENT_PLANNER") {
-        router.push("/event-planner/profile");
-      } else {
-        router.push("/marketplace");
-      }
+      router.push(returnTo() ?? homeFor(userType));
       return true;
     }
     return false;
@@ -75,7 +71,7 @@ const LoginForm = () => {
       } else if (/verify your email/i.test(msg)) {
         // Unverified account: send a fresh code and take them to the code screen
         await AuthService.resendVerification(data.email).catch(() => {});
-        router.push(`/otp?email=${encodeURIComponent(data.email)}&purpose=verify`);
+        router.push(withReturn(`/otp?email=${encodeURIComponent(data.email)}&purpose=verify`, returnTo()));
       } else {
         toast.error(msg || "Login failed. Check your credentials.");
       }
@@ -229,7 +225,7 @@ const LoginForm = () => {
       <p className="text-center text-sm text-descriptionColor">
         Don&apos;t have an account?{" "}
         <Link
-          href="/register"
+          href={withReturn(back ? "/register?type=CLIENT" : "/register", back)}
           className="text-brand font-medium dark:bg-none dark:text-orchid-300"
         >
           Sign up

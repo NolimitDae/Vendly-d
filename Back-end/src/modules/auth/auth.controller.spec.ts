@@ -187,8 +187,18 @@ describe('AuthController', () => {
   });
 
   it('should verify email', async () => {
-    const result = await controller.verifyEmail({ email: 'john@example.com', token: '1234' });
+    const result = await controller.verifyEmail({ email: 'john@example.com', token: '1234' }, { headers: {} } as any, {} as any);
     expect(result.success).toBe(true);
+    expect(mockAuthService.verifyEmail).toHaveBeenLastCalledWith({ email: 'john@example.com', token: '1234', signIn: false });
+  });
+
+  it('signs a new website account in with cookies, never tokens in the body', async () => {
+    mockAuthService.verifyEmail.mockResolvedValueOnce({ success: true, type: 'CLIENT', authorization: { access_token: 'a', refresh_token: 'r' } });
+    const res = { cookie: jest.fn(), clearCookie: jest.fn() };
+    const result = await controller.verifyEmail({ email: 'john@example.com', token: '1234' }, { headers: { 'x-requested-with': 'vendly-web' } } as any, res as any);
+    expect(mockAuthService.verifyEmail).toHaveBeenLastCalledWith(expect.objectContaining({ signIn: true }));
+    expect(result).toEqual({ success: true, type: 'CLIENT', authorization: { type: 'cookie' } });
+    expect(res.cookie).toHaveBeenCalledTimes(3);
   });
 
   it('should resend verification email', async () => {

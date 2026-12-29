@@ -15,8 +15,9 @@ jest.mock('@/service/auth/auth.service', () => ({
   },
 }));
 
+const mockPush = jest.fn();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 jest.mock('@/helper/cookie.helper', () => ({
@@ -77,6 +78,18 @@ describe('LoginForm Component', () => {
   });
 
   describe('3. Login Submission', () => {
+    it('goes back to the page they came from', async () => {
+      window.history.replaceState(null, '', '/login?redirect=%2Frentals%2Fabc');
+      const user = userEvent.setup();
+      render(<LoginForm />);
+      expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/register?type=CLIENT&redirect=%2Frentals%2Fabc');
+      await user.type(screen.getByPlaceholderText(/sarahjohnson@mail.com/i), 'test@example.com');
+      await user.type(screen.getByPlaceholderText(/•••••••••/i), 'password123');
+      await user.click(screen.getByRole('button', { name: /Log in/i }));
+      expect(mockPush).toHaveBeenCalledWith('/rentals/abc');
+      window.history.replaceState(null, '', '/');
+    });
+
     it('calls AuthService.login with email and password on submit', async () => {
       const user = userEvent.setup();
       render(<LoginForm />);

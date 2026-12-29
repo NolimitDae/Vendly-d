@@ -358,7 +358,7 @@ export class AuthController {
   })
   @Throttle({ short: { limit: 5, ttl: 60000 } })
   @Post('verify-email')
-  async verifyEmail(@Body() data: VerifyEmailDto) {
+  async verifyEmail(@Body() data: VerifyEmailDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     try {
       const email = data.email;
       const token = data.token;
@@ -368,10 +368,9 @@ export class AuthController {
       if (!token) {
         throw new HttpException('Token not provided', HttpStatus.UNAUTHORIZED);
       }
-      return await this.authService.verifyEmail({
-        email: email,
-        token: token,
-      });
+      // a new account on the website is signed in with this (HttpOnly cookies); the app signs in by itself
+      const response = await this.authService.verifyEmail({ email, token, signIn: isWebClient(req) });
+      return webSession(req, res, response);
     } catch (error) {
       return {
         success: false,

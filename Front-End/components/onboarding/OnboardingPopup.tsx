@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { CheckCircle2, X } from "lucide-react";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { ProgressBar, ROLE_TITLE, StepRow, stepHref } from "./OnboardingChecklist";
@@ -12,6 +13,9 @@ const ALL_SET: Record<string, string> = {
   EVENT_PLANNER: "You're ready to plan. Add vendors, budget and a timeline to your events.",
 };
 
+/** A listing or a rental, where someone may be in the middle of booking. */
+const BOOKING_PAGE = /^\/(marketplace|rentals)\/[^/]+$/;
+
 /**
  * The welcome popup with the checklist (once after sign-up, or after adding a role), and the
  * "you're all set" popup once everything is done. The checklist itself lives in notifications.
@@ -20,18 +24,20 @@ export default function OnboardingPopup() {
   const { data, markSeen } = useOnboarding();
   const ref = useRef<HTMLDialogElement>(null);
   const [shown, setShown] = useState<"intro" | "complete" | null>(null);
+  // someone who signed up to book lands straight on the booking form: wait until they leave that page
+  const booking = BOOKING_PAGE.test(usePathname() ?? "");
 
   // a short pause so the popup doesn't land on top of the page as it loads
   useEffect(() => {
     const kind = data?.popup;
-    if (!kind) return;
+    if (!kind || booking) return;
     const t = setTimeout(() => {
       setShown(kind);
       // recorded as soon as it's on screen, so closing the tab mid-popup doesn't show it again
       markSeen(kind);
     }, 1200);
     return () => clearTimeout(t);
-  }, [data?.popup, markSeen]);
+  }, [data?.popup, markSeen, booking]);
 
   useEffect(() => {
     const d = ref.current;

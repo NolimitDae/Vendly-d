@@ -8,6 +8,8 @@ import { AuthService } from "@/service/auth/auth.service";
 import { CookieHelper } from "@/helper/cookie.helper";
 import { toast } from "react-toastify";
 import { Loader2, Eye, EyeOff } from "lucide-react";
+import SocialSignIn, { socialSignInOffered } from "@/components/Dashboard/auth/login/SocialSignIn";
+import { returnTo, withReturn } from "@/lib/returnTo";
 
 type AccountType = "CLIENT" | "VENDOR" | "EVENT_PLANNER";
 
@@ -23,6 +25,8 @@ export default function RegisterPage() {
   const [accountType, setAccountType] = useState<AccountType>("CLIENT");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // the page to go back to once signed up (someone who tapped "Book now" on a listing)
+  const [back, setBack] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [termsError, setTermsError] = useState(false);
   const [form, setForm] = useState({
@@ -39,6 +43,10 @@ export default function RegisterPage() {
   useEffect(() => {
     const type = new URLSearchParams(window.location.search).get("type");
     if (TYPE_OPTIONS.some((o) => o.value === type)) setAccountType(type as AccountType);
+    // here to book: no need to ask what kind of account
+    const to = returnTo();
+    setBack(to);
+    if (to && type === "CLIENT") setStep("details");
   }, []);
 
   const set = (field: keyof typeof form, value: string) =>
@@ -82,7 +90,8 @@ export default function RegisterPage() {
       const res = await AuthService.register(payload as any);
       if (res.data?.success) {
         toast.success("Account created! Check your email to verify.");
-        router.push(`/otp?email=${encodeURIComponent(String(payload.email))}&purpose=verify`);
+        // only a customer goes back to the listing; a new vendor or planner starts at their own home
+        router.push(withReturn(`/otp?email=${encodeURIComponent(String(payload.email))}&purpose=verify`, accountType === "CLIENT" ? back : null));
       } else {
         toast.error(res.data?.message || "Registration failed");
       }
@@ -106,11 +115,21 @@ export default function RegisterPage() {
             </h2>
             <p className="text-gray-500 text-sm dark:text-gray-400">
               Already have an account?{" "}
-              <Link href="/login" className="text-plum-700 dark:text-orchid-300 font-medium hover:underline">
+              <Link href={withReturn("/login", back)} className="text-plum-700 dark:text-orchid-300 font-medium hover:underline">
                 Log in
               </Link>
             </p>
+            {back && accountType === "CLIENT" && (
+              <p className="mt-3 text-sm text-gray-700 dark:text-gray-300">You&apos;ll go straight back to where you left off.</p>
+            )}
           </div>
+
+          {back && socialSignInOffered() && (
+            <div className="space-y-4">
+              <SocialSignIn />
+              <p className="text-center text-sm text-gray-500 dark:text-gray-400">or use your email</p>
+            </div>
+          )}
 
           {step === "type" ? (
             <div className="space-y-4">

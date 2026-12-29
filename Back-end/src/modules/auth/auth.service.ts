@@ -660,7 +660,12 @@ export class AuthService {
   }
 
   //done
-  async verifyEmail({ email, token }) {
+  /**
+   * Confirms an email with the mailed code. With `signIn`, confirming a new account for the first time also
+   * signs it in, so nobody types the password they just chose again. Never for an account that was already
+   * confirmed, is suspended, uses two-step sign-in or is an admin: those sign in the normal way.
+   */
+  async verifyEmail({ email, token, signIn = false }: { email: string; token: string; signIn?: boolean }) {
     try {
       const user = await this.userRepository.exist({
         field: 'email',
@@ -685,10 +690,12 @@ export class AuthService {
             },
           });
 
-          return {
-            success: true,
-            message: 'Email verified successfully',
-          };
+          const verified = { success: true, message: 'Email verified successfully' };
+          const canSignIn = signIn && !user.email_verified_at && user.status !== 0 && !user.deleted_at && !user.is_two_factor_enabled && user.type !== UserType.ADMIN;
+          if (!canSignIn) return verified;
+          const session = await this.login({ email: user.email, userId: user.id });
+          // the email is confirmed either way; without a session they sign in themselves
+          return session.success ? { ...session, ...verified } : verified;
         } else {
           return {
             success: false,
