@@ -7,7 +7,7 @@ import MapPicture from "./MapPicture";
 import VendorDayPanel from "./VendorDayPanel";
 
 jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock("next/navigation", () => ({ usePathname: () => '/bookings/b1', useRouter: () => ({ push: jest.fn() }) }));
 jest.mock("@/lib/session", () => ({ ...jest.requireActual("@/lib/session"), isLoggedIn: () => true }));
 jest.mock("@/service/chat/chat.service", () => ({ ChatService: { createConversation: jest.fn() } }));
 jest.mock("@/service/booking/booking.service", () => ({

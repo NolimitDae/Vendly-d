@@ -8,6 +8,7 @@ import ListingDetailPage from './page';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ back: jest.fn(), push: jest.fn() }),
   useParams: () => ({ id: 'listing-abc' }),
+  usePathname: () => '/marketplace/listing-abc',
 }));
 
 jest.mock('next/image', () => ({

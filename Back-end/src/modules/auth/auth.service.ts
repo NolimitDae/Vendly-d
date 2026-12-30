@@ -263,7 +263,7 @@ export class AuthService {
       const token = await this.ucodeRepository.createToken({
         userId: userId,
         isOtp: true,
-        time: 2,
+        time: 10,
       });
 
       // send otp code to email
@@ -589,7 +589,7 @@ export class AuthService {
         const token = await this.ucodeRepository.createToken({
           userId: user.id,
           isOtp: true,
-          time: 2,
+          time: 10,
         });
 
         // send otp code to email
@@ -726,6 +726,7 @@ export class AuthService {
         const token = await this.ucodeRepository.createToken({
           userId: user.id,
           isOtp: true,
+          time: 10,
         });
 
         // send otp code to email
